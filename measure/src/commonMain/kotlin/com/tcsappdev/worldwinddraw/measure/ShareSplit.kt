@@ -1,5 +1,6 @@
 package com.tcsappdev.worldwinddraw.measure
 
+import com.tcsappdev.worldwinddraw.core.geometry.Antimeridian
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon
 import com.tcsappdev.worldwinddraw.core.geometry.EntityId
 import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
@@ -76,9 +77,11 @@ public object ShareSplit {
      * @param cutBearing the direction the cut lines run along, in degrees clockwise from north (any number: it is taken modulo 180); the
      * shares are then laid side by side across them. `null` to let the cuts run across the long way of the plot, so that the pieces come
      * out as compact as the plot allows: a long thin field is cut into short pieces and not into long strips.
-     * @throws IllegalArgumentException if [shares] is empty or has a share that is not a positive number, the plot has no area, or it crosses the
-     * antimeridian (longitude 180: the overlay works on longitude and latitude as a flat plane and cannot cut across that line; [Measure] can still
-     * measure such a plot).
+     * A plot across the antimeridian (longitude 180) is divided like any other: it is turned about the earth's axis until it is no longer cut,
+     * which changes no area, and its pieces are turned back. The corners of the plot keep their exact positions.
+     *
+     * @throws IllegalArgumentException if [shares] is empty or has a share that is not a positive number, the plot has no area, or it goes
+     * round a pole (no turn makes it flat).
      * @throws InvalidShapeException if [polygon] is not a valid polygon (it crosses itself, a hole lies outside it...).
      */
     public fun split(
@@ -91,8 +94,10 @@ public object ShareSplit {
         require(shares.isNotEmpty()) { "there has to be at least one share" }
         require(shares.all { it.isFinite() && it > 0.0 }) { "every share has to be a positive number" }
         // The overlay takes longitude and latitude for a flat plane, where an edge that jumps from +179.9 to -179.9 goes round the whole globe.
+        val turn = Antimeridian.center(polygon.rings.map { ring -> ring.map { it.position } })
+        if (turn != 0.0) return splitTurned(polygon, shares, overlay, newVertexId, cutBearing, turn)
         require(polygon.rings.none { ring -> ring.indices.any { i -> abs(ring[i].position.longitude - ring[(i + 1) % ring.size].position.longitude) > 180.0 } }) {
-            "a plot that crosses the antimeridian (longitude 180) cannot be divided"
+            "a plot that goes round a pole cannot be divided"
         }
         overlay.validate(polygon)?.let { throw InvalidShapeException(it) }
         val total = Measure.area(polygon)
@@ -158,6 +163,29 @@ public object ShareSplit {
 
         val result = pieces.mapIndexed { i, rings -> Piece(rings, areaOf(rings), total * shares[i] / sum) }
         return ShareSplitResult(result, resultBearing)
+    }
+
+    /**
+     * [polygon], which crosses the antimeridian, divided turned westward by [turn] degrees (see [Antimeridian]). Turning about the axis keeps
+     * edges and areas, and north where it is, so the cuts and their bearing are the same; only the longitudes are turned back.
+     */
+    private fun splitTurned(
+        polygon: DrawnPolygon, shares: List<Double>, overlay: OverlayEngine, newVertexId: () -> VertexId, cutBearing: Double?, turn: Double,
+    ): ShareSplitResult {
+        val original = polygon.rings.flatten().associate { it.id to it.position }
+        fun turned(ring: List<Vertex>) = ring.map { it.copy(position = Antimeridian.shifted(it.position, turn)) }
+        val moved = polygon.copy(vertices = turned(polygon.vertices), extraRings = polygon.extraRings.map(::turned))
+        val result = split(moved, shares, overlay, newVertexId, cutBearing)
+        val pieces = result.pieces.map { piece ->
+            val rings = piece.rings.map { ring ->
+                ring.map { v ->
+                    v.copy(position = original[v.id] ?: v.position.copy(longitude = Antimeridian.unshifted(v.position.longitude, turn)))
+                }
+            }
+            val area = if (rings.isEmpty()) 0.0 else Measure.area(shapeOf(rings, polygon))
+            Piece(rings, area, piece.targetArea)
+        }
+        return ShareSplitResult(pieces, result.cutBearing)
     }
 
     /** The longitude of the middle of [ring], found by the offsets from its first corner so that a plot across the antimeridian is right. */

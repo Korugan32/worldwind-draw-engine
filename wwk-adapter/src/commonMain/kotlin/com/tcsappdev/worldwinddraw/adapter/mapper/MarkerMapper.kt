@@ -3,14 +3,21 @@ package com.tcsappdev.worldwinddraw.adapter.mapper
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnMarker
 import com.tcsappdev.worldwinddraw.core.geometry.LabelPosition
 import com.tcsappdev.worldwinddraw.core.geometry.MarkerLabel
+import com.tcsappdev.worldwinddraw.core.style.ImageRef
+import com.tcsappdev.worldwinddraw.core.style.ShapeStyle
+import earth.worldwind.draw.DrawableScreenTexture
 import earth.worldwind.geom.AltitudeMode
 import earth.worldwind.geom.Angle.Companion.degrees
 import earth.worldwind.geom.Offset
 import earth.worldwind.geom.OffsetMode
+import earth.worldwind.geom.Position
 import earth.worldwind.render.Font
 import earth.worldwind.render.FontWeight
+import earth.worldwind.render.RenderContext
+import earth.worldwind.render.Texture
 import earth.worldwind.shape.OrientationMode
 import earth.worldwind.shape.Placemark
+import earth.worldwind.shape.PlacemarkAttributes
 import earth.worldwind.shape.TextAttributes
 
 /**
@@ -27,7 +34,8 @@ import earth.worldwind.shape.TextAttributes
  */
 public fun DrawnMarker.toWwkPlacemark(): Placemark {
     val markerLabel = label
-    return Placemark(position.toWwkPosition(), style.toWwkPlacemarkAttributes(size)).apply {
+    val image = (style as? ShapeStyle.ImagePattern)?.image ?: (style as? ShapeStyle.ImageFill)?.image
+    return Icon(position.toWwkPosition(), style.toWwkPlacemarkAttributes(size), fromNetwork = image is ImageRef.Url).apply {
         // On the ground, or, with some altitude, that many meters above it (a plane in the air).
         altitudeMode = if (position.altitude > 0.0) AltitudeMode.RELATIVE_TO_GROUND else AltitudeMode.CLAMP_TO_GROUND
         // Turned on the globe (a plane keeps heading east when the map is turned); a marker that is not turned is left as WWK has it, which
@@ -43,6 +51,20 @@ public fun DrawnMarker.toWwkPlacemark(): Placemark {
     }
 }
 
+/**
+ * WWK draws a white square while an icon's texture is being made, which takes a frame or two even for a picture that is already in
+ * memory. This leaves those frames empty. An icon from the network keeps the square: it can stay away for long.
+ */
+private class Icon(position: Position, attributes: PlacemarkAttributes, private val fromNetwork: Boolean) : Placemark(position, attributes) {
+    override fun prepareDrawableIcon(rc: RenderContext, drawable: DrawableScreenTexture, activeTexture: Texture?) {
+        super.prepareDrawableIcon(rc, drawable, activeTexture)
+        if (activeTexture == null && activeAttributes.imageSource != null && !fromNetwork && !rc.isPickMode) {
+            drawable.opacity = 0f
+            drawable.enableDepthWrite = false
+        }
+    }
+}
+
 /** Space left between the icon and its label, in pixels. */
 private const val LABEL_GAP = 2.0
 
@@ -52,7 +74,7 @@ private const val LABEL_GAP = 2.0
  * hidden by relief, like the marker itself: a label behind a mountain is still wanted.
  */
 internal fun TextAttributes.applyLabel(label: MarkerLabel, iconSize: Float) {
-    font = Font("sans-serif", FontWeight.NORMAL, label.size)
+    font = Font("sans-serif", if (label.bold) FontWeight.BOLD else FontWeight.NORMAL, label.size)
     textColor = label.color.toWwkColor()
     val outline = label.outlineColor
     isOutlineEnabled = outline != null

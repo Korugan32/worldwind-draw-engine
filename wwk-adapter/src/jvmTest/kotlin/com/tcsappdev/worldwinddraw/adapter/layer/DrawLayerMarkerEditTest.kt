@@ -35,6 +35,23 @@ class DrawLayerMarkerEditTest {
     private fun DrawLayer.markerIcon() = placemarks().single { it.hasUserProperty(DrawLayer.ENTITY_ID_KEY) && !it.hasUserProperty(DrawLayer.MARKER_MOVE_KEY) && it.attributes.imageColor.alpha > 0f }
 
     @Test
+    fun aMarkerIsAsManyPixelsAsItsSizeTimesThePixelScaleAndChangesWithIt() = runTest {
+        val (layer, stateMachine) = setup(backgroundScope, markerSize = 20f, handleStyle = HandleStyle(touchTargetDiameter = 48f))
+        delay(50)
+        assertEquals(20.0, layer.markerIcon().attributes.imageScale)
+
+        layer.pixelScale = 3f
+        delay(50)
+        assertEquals(60.0, layer.markerIcon().attributes.imageScale, "a size in density-independent pixels on a screen of density 3")
+
+        // The move target is as big as the marker drawn, not as its size.
+        stateMachine.onEvent(DrawEvent.Click(GeoPosition(10.0, 20.0), id))
+        stateMachine.onEvent(DrawEvent.Click(GeoPosition(10.0, 20.0), id))
+        delay(50)
+        assertEquals(60.0, layer.moveTargets().single().attributes.imageScale)
+    }
+
+    @Test
     fun aMarkerThatIsOnlySelectedHasNoMoveTargetAndStaysPickable() = runTest {
         val (layer, stateMachine) = setup(backgroundScope)
         stateMachine.onEvent(DrawEvent.Click(GeoPosition(10.0, 20.0), id))

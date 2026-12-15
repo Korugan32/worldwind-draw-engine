@@ -84,6 +84,7 @@ internal class LabelDto(
     /** `null` is "no outline", so it has to be written when it is `null`: the default here is the black outline. */
     val outline: String? = "#000000",
     val position: LabelPositionDto = LabelPositionDto.Above,
+    val bold: Boolean = false,
 )
 
 @Serializable
@@ -119,6 +120,7 @@ internal sealed interface StyleDto {
         val background: String? = null,
         val spacing: Int = 12,
         val thickness: Float = 2f,
+        val opacity: Float = 1f,
     ) : StyleDto
 }
 

@@ -98,3 +98,5 @@ internal actual fun imageSourceFromPixels(image: PixelImage, retainPixels: Boole
     }
 
 internal actual suspend fun preloadImageBytes(bytes: ByteArray) {}
+
+internal actual fun imageSourceFrom(make: () -> PixelImage?): ImageSource? = make()?.let { imageSourceFromPixels(it, retainPixels = true) }

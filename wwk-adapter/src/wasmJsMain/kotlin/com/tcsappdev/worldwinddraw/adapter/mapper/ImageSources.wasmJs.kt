@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
 package com.tcsappdev.worldwinddraw.adapter.mapper
 
 import com.tcsappdev.worldwinddraw.core.raster.PixelImage
@@ -71,3 +73,5 @@ private fun decodeImage(base64: String, maxDimension: Int): kotlin.js.Promise<ko
         return width + ',' + height + ',' + btoa(binary);
     })()"""
 )
+
+internal actual fun imageSourceFrom(make: () -> PixelImage?): ImageSource? = make()?.let { imageSourceFromPixels(it, retainPixels = true) }

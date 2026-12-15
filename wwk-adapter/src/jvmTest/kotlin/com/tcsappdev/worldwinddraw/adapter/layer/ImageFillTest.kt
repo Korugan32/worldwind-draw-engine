@@ -6,6 +6,7 @@ import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
 import com.tcsappdev.worldwinddraw.core.geometry.Vertex
 import com.tcsappdev.worldwinddraw.core.geometry.VertexId
 import com.tcsappdev.worldwinddraw.core.history.HistoryManager
+import com.tcsappdev.worldwinddraw.core.raster.PictureArea
 import com.tcsappdev.worldwinddraw.core.repository.EntityRepository
 import com.tcsappdev.worldwinddraw.core.state.DrawEvent
 import com.tcsappdev.worldwinddraw.core.state.DrawMode
@@ -15,7 +16,6 @@ import com.tcsappdev.worldwinddraw.core.style.ImageFit
 import com.tcsappdev.worldwinddraw.core.style.ImageRef
 import com.tcsappdev.worldwinddraw.core.style.ShapeStyle
 import earth.worldwind.shape.Polygon
-import earth.worldwind.shape.SurfaceImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import java.awt.Color
@@ -39,6 +39,9 @@ class ImageFillTest {
         image.createGraphics().apply { color = Color.RED; fillRect(0, 0, width, height); dispose() }
         return ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
     }
+
+    // The one picture of a shape that doesn't cross the antimeridian; null if there is none.
+    private fun surfaceOf(polygon: DrawnPolygon, fill: ShapeStyle.ImageFill) = imageFillSurface(polygon, fill).let { assertTrue(it.size <= 1); it.singleOrNull() }
 
     private fun polygon(style: ShapeStyle, id: String = "A") = DrawnPolygon(
         id = EntityId(id),
@@ -64,68 +67,71 @@ class ImageFillTest {
         edgeSoftness: Float = 0f,
     ) = ShapeStyle.ImageFill(ImageRef.Bytes(key, png()), fit, scale, opacity, background, repeat, anchorX, anchorY, extendEdges, edgeSoftness)
 
+    private val PictureArea.north get() = minLatitude + latitudeSpan
+    private val PictureArea.east get() = minLongitude + longitudeSpan
+
     // -- the renderable
 
     @Test
     fun aPictureThatFillsTheShapeIsLaidOverExactlyItsBoundingBoxAndIsNotPickable() {
         val stretched = fill("box", fit = ImageFit.Stretch)
-        val surface = assertNotNull(imageFillSurface(polygon(stretched), stretched)) as SurfaceImage
+        val surface = assertNotNull(surfaceOf(polygon(stretched), stretched)) as PicturePolygon
 
-        assertEquals(10.0, surface.sector.minLatitude.inDegrees)
-        assertEquals(14.0, surface.sector.maxLatitude.inDegrees)
-        assertEquals(20.0, surface.sector.minLongitude.inDegrees)
-        assertEquals(28.0, surface.sector.maxLongitude.inDegrees)
+        assertEquals(10.0, surface.picture.area.minLatitude)
+        assertEquals(14.0, surface.picture.area.north)
+        assertEquals(20.0, surface.picture.area.minLongitude)
+        assertEquals(28.0, surface.picture.area.east)
         assertFalse(surface.isPickEnabled, "the polygon on top is what gets picked")
     }
 
     @Test
     fun aPictureThatLeavesPartOfTheShapeEmptyIsLaidOverOnlyItsOwnRectangleOfTheBoundingBox() {
         val contained = fill("rect", fit = ImageFit.Contain, scale = 0.5f)
-        val surface = assertNotNull(imageFillSurface(polygon(contained), contained)) as SurfaceImage
+        val surface = assertNotNull(surfaceOf(polygon(contained), contained)) as PicturePolygon
 
-        val sector = surface.sector
-        assertTrue(sector.minLatitude.inDegrees >= 10.0 && sector.maxLatitude.inDegrees <= 14.0, "inside the box")
-        assertTrue(sector.minLongitude.inDegrees >= 20.0 && sector.maxLongitude.inDegrees <= 28.0)
-        assertTrue(sector.deltaLongitude.inDegrees < 8.0 - 0.5, "and smaller than it, as the picture is")
-        assertEquals(24.0, (sector.minLongitude.inDegrees + sector.maxLongitude.inDegrees) / 2, 0.01, "centred: the middle of 20..28")
+        val sector = surface.picture.area
+        assertTrue(sector.minLatitude >= 10.0 && sector.north <= 14.0, "inside the box")
+        assertTrue(sector.minLongitude >= 20.0 && sector.east <= 28.0)
+        assertTrue(sector.longitudeSpan < 8.0 - 0.5, "and smaller than it, as the picture is")
+        assertEquals(24.0, (sector.minLongitude + sector.east) / 2, 0.01, "centred: the middle of 20..28")
 
         val withBackground = fill("rect", fit = ImageFit.Contain, scale = 0.5f, background = ColorRgba(0, 255, 0))
-        val whole = assertNotNull(imageFillSurface(polygon(withBackground), withBackground)) as SurfaceImage
-        assertEquals(20.0, whole.sector.minLongitude.inDegrees, "with a background the whole box is needed")
-        assertEquals(28.0, whole.sector.maxLongitude.inDegrees)
+        val whole = assertNotNull(surfaceOf(polygon(withBackground), withBackground)) as PicturePolygon
+        assertEquals(20.0, whole.picture.area.minLongitude, "with a background the whole box is needed")
+        assertEquals(28.0, whole.picture.area.east)
     }
 
     @Test
     fun theSameInputsReuseTheSamePictureAndAChangeMakesANewOne() {
-        val first = imageFillSurface(polygon(fill("reuse")), fill("reuse")) as SurfaceImage
-        val again = imageFillSurface(polygon(fill("reuse")), fill("reuse")) as SurfaceImage
-        val larger = imageFillSurface(polygon(fill("reuse", scale = 0.5f)), fill("reuse", scale = 0.5f)) as SurfaceImage
+        val first = surfaceOf(polygon(fill("reuse")), fill("reuse")) as PicturePolygon
+        val again = surfaceOf(polygon(fill("reuse")), fill("reuse")) as PicturePolygon
+        val larger = surfaceOf(polygon(fill("reuse", scale = 0.5f)), fill("reuse", scale = 0.5f)) as PicturePolygon
 
         // WWK compares an in-memory image by reference: reusing the instance is what keeps its texture cache working.
-        assertSame(first.imageSource, again.imageSource)
-        assertNotSame(first.imageSource, larger.imageSource)
+        assertSame(first.picture.image, again.picture.image)
+        assertNotSame(first.picture.image, larger.picture.image)
     }
 
     @Test
     fun theOpacityIsAppliedWhenDrawnSoFadingAFillMakesNoNewPicture() {
-        val opaque = imageFillSurface(polygon(fill("fade")), fill("fade")) as FadingSurfaceImage
-        val half = imageFillSurface(polygon(fill("fade", opacity = 0.5f)), fill("fade", opacity = 0.5f)) as FadingSurfaceImage
-        val clear = imageFillSurface(polygon(fill("fade", opacity = 0f)), fill("fade", opacity = 0f)) as FadingSurfaceImage
+        val opaque = surfaceOf(polygon(fill("fade")), fill("fade")) as PicturePolygon
+        val half = surfaceOf(polygon(fill("fade", opacity = 0.5f)), fill("fade", opacity = 0.5f)) as PicturePolygon
+        val clear = surfaceOf(polygon(fill("fade", opacity = 0f)), fill("fade", opacity = 0f)) as PicturePolygon
 
-        assertSame(opaque.imageSource, half.imageSource, "one picture for every opacity")
-        assertSame(opaque.imageSource, clear.imageSource)
-        assertEquals(listOf(1f, 0.5f, 0f), listOf(opaque.opacity, half.opacity, clear.opacity))
+        assertSame(opaque.picture.image, half.picture.image, "one picture for every opacity")
+        assertSame(opaque.picture.image, clear.picture.image)
+        assertEquals(listOf(1f, 0.5f, 0f), listOf(opaque.picture.opacity, half.picture.opacity, clear.picture.opacity))
     }
 
     @Test
     fun theBackgroundColourIsPartOfWhatMakesAPictureSoChangingItMakesANewOne() {
-        val plain = imageFillSurface(polygon(fill("bg")), fill("bg")) as SurfaceImage
+        val plain = surfaceOf(polygon(fill("bg")), fill("bg")) as PicturePolygon
         val green = fill("bg", background = ColorRgba(0, 255, 0))
-        val withGreen = imageFillSurface(polygon(green), green) as SurfaceImage
-        val greenAgain = imageFillSurface(polygon(green), green) as SurfaceImage
+        val withGreen = surfaceOf(polygon(green), green) as PicturePolygon
+        val greenAgain = surfaceOf(polygon(green), green) as PicturePolygon
 
-        assertNotSame(plain.imageSource, withGreen.imageSource)
-        assertSame(withGreen.imageSource, greenAgain.imageSource)
+        assertNotSame(plain.picture.image, withGreen.picture.image)
+        assertSame(withGreen.picture.image, greenAgain.picture.image)
     }
 
     private fun withRings(style: ShapeStyle, vararg extra: List<Vertex>) = polygon(style).copy(extraRings = extra.toList())
@@ -141,81 +147,106 @@ class ImageFillTest {
     fun aPictureForAPolygonOfSeveralRingsIsLaidOverTheBoxOfThemAll() {
         val stretched = fill("rings", fit = ImageFit.Stretch)
         val polygon = withRings(stretched, squareRing("p", 30.0, 40.0, 2.0)) // another part, far from the first
-        val surface = assertNotNull(imageFillSurface(polygon, stretched)) as SurfaceImage
+        val surface = assertNotNull(surfaceOf(polygon, stretched)) as PicturePolygon
 
-        assertEquals(10.0, surface.sector.minLatitude.inDegrees)
-        assertEquals(32.0, surface.sector.maxLatitude.inDegrees)
-        assertEquals(20.0, surface.sector.minLongitude.inDegrees)
-        assertEquals(42.0, surface.sector.maxLongitude.inDegrees)
+        assertEquals(10.0, surface.picture.area.minLatitude)
+        assertEquals(32.0, surface.picture.area.north)
+        assertEquals(20.0, surface.picture.area.minLongitude)
+        assertEquals(42.0, surface.picture.area.east)
     }
 
     @Test
     fun theRingsArePartOfWhatMakesAPictureSoAddingOrChangingOneMakesANewOne() {
         val stretched = fill("rings2", fit = ImageFit.Stretch)
-        val one = imageFillSurface(polygon(stretched), stretched) as SurfaceImage
+        val one = surfaceOf(polygon(stretched), stretched) as PicturePolygon
         val withHole = withRings(stretched, squareRing("h", 11.0, 22.0, 1.0))
-        val holed = imageFillSurface(withHole, stretched) as SurfaceImage
-        val holedAgain = imageFillSurface(withRings(stretched, squareRing("h", 11.0, 22.0, 1.0)), stretched) as SurfaceImage
-        val biggerHole = imageFillSurface(withRings(stretched, squareRing("h", 11.0, 22.0, 2.0)), stretched) as SurfaceImage
+        val holed = surfaceOf(withHole, stretched) as PicturePolygon
+        val holedAgain = surfaceOf(withRings(stretched, squareRing("h", 11.0, 22.0, 1.0)), stretched) as PicturePolygon
+        val biggerHole = surfaceOf(withRings(stretched, squareRing("h", 11.0, 22.0, 2.0)), stretched) as PicturePolygon
 
-        assertNotSame(one.imageSource, holed.imageSource)
-        assertSame(holed.imageSource, holedAgain.imageSource)
-        assertNotSame(holed.imageSource, biggerHole.imageSource)
+        assertNotSame(one.picture.image, holed.picture.image)
+        assertSame(holed.picture.image, holedAgain.picture.image)
+        assertNotSame(holed.picture.image, biggerHole.picture.image)
     }
 
     @Test
     fun theSoftnessOfTheEdgeIsPartOfWhatMakesAPictureSoChangingItMakesANewOne() {
         val sharp = fill("soft", fit = ImageFit.Stretch)
         val soft = fill("soft", fit = ImageFit.Stretch, edgeSoftness = 0.5f)
-        val sharpSurface = imageFillSurface(polygon(sharp), sharp) as SurfaceImage
-        val softSurface = imageFillSurface(polygon(soft), soft) as SurfaceImage
-        val softAgain = imageFillSurface(polygon(soft), soft) as SurfaceImage
+        val sharpSurface = surfaceOf(polygon(sharp), sharp) as PicturePolygon
+        val softSurface = surfaceOf(polygon(soft), soft) as PicturePolygon
+        val softAgain = surfaceOf(polygon(soft), soft) as PicturePolygon
 
-        assertNotSame(sharpSurface.imageSource, softSurface.imageSource)
-        assertSame(softSurface.imageSource, softAgain.imageSource)
+        assertNotSame(sharpSurface.picture.image, softSurface.picture.image)
+        assertSame(softSurface.picture.image, softAgain.picture.image)
     }
 
     @Test
     fun extendingTheEdgesIsPartOfWhatMakesAPictureSoChangingItMakesANewOne() {
         val plain = fill("ext", scale = 0.5f)
         val extended = fill("ext", scale = 0.5f, extendEdges = true)
-        val plainSurface = imageFillSurface(polygon(plain), plain) as SurfaceImage
-        val extendedSurface = imageFillSurface(polygon(extended), extended) as SurfaceImage
-        val extendedAgain = imageFillSurface(polygon(extended), extended) as SurfaceImage
+        val plainSurface = surfaceOf(polygon(plain), plain) as PicturePolygon
+        val extendedSurface = surfaceOf(polygon(extended), extended) as PicturePolygon
+        val extendedAgain = surfaceOf(polygon(extended), extended) as PicturePolygon
 
-        assertNotSame(plainSurface.imageSource, extendedSurface.imageSource)
-        assertSame(extendedSurface.imageSource, extendedAgain.imageSource)
+        assertNotSame(plainSurface.picture.image, extendedSurface.picture.image)
+        assertSame(extendedSurface.picture.image, extendedAgain.picture.image)
     }
 
     @Test
     fun repeatAndTheAnchorArePartOfWhatMakesAPictureSoChangingThemMakesANewOne() {
-        val plain = imageFillSurface(polygon(fill("rep")), fill("rep")) as SurfaceImage
+        val plain = surfaceOf(polygon(fill("rep")), fill("rep")) as PicturePolygon
         val tiled = fill("rep", scale = 0.5f, repeat = true)
         val moved = fill("rep", scale = 0.5f, repeat = true, anchorX = 0.25f)
-        val tiledSurface = imageFillSurface(polygon(tiled), tiled) as SurfaceImage
-        val movedSurface = imageFillSurface(polygon(moved), moved) as SurfaceImage
+        val tiledSurface = surfaceOf(polygon(tiled), tiled) as PicturePolygon
+        val movedSurface = surfaceOf(polygon(moved), moved) as PicturePolygon
 
-        assertNotSame(plain.imageSource, tiledSurface.imageSource)
-        assertNotSame(tiledSurface.imageSource, movedSurface.imageSource)
+        assertNotSame(plain.picture.image, tiledSurface.picture.image)
+        assertNotSame(tiledSurface.picture.image, movedSurface.picture.image)
     }
 
     @Test
-    fun aUrlAndBrokenBytesAndAShapeTooWideForOneBoxProduceNothing() {
+    fun aUrlAndBrokenBytesAndAShapeWiderThanHalfTheGlobeProduceNothing() {
         val url = ShapeStyle.ImageFill(ImageRef.Url("https://example.com/flag.png"))
         val broken = ShapeStyle.ImageFill(ImageRef.Bytes("broken-fill", byteArrayOf(1, 2, 3)))
+        // Each edge the short way round, and together all the way round the globe.
         val wide = DrawnPolygon(
             id = EntityId("wide"),
             style = fill("wide"),
             vertices = listOf(
-                Vertex(VertexId("a"), GeoPosition(0.0, -170.0)),
-                Vertex(VertexId("b"), GeoPosition(10.0, -170.0)),
-                Vertex(VertexId("c"), GeoPosition(10.0, 170.0)),
+                Vertex(VertexId("a"), GeoPosition(0.0, 0.0)),
+                Vertex(VertexId("b"), GeoPosition(0.0, 100.0)),
+                Vertex(VertexId("c"), GeoPosition(10.0, -150.0)),
             ),
         )
 
-        assertNull(imageFillSurface(polygon(url), url))
-        assertNull(imageFillSurface(polygon(broken), broken))
-        assertNull(imageFillSurface(wide, fill("wide")))
+        assertNull(surfaceOf(polygon(url), url))
+        assertNull(surfaceOf(polygon(broken), broken))
+        assertTrue(imageFillSurface(wide, fill("wide")).isEmpty())
+    }
+
+    @Test
+    fun aShapeAcrossTheAntimeridianGetsOnePictureOnEachSideOfIt() {
+        // From 170 east to 170 west: twenty degrees wide, across 180.
+        val across = DrawnPolygon(
+            id = EntityId("across"),
+            style = fill("across", fit = ImageFit.Stretch),
+            vertices = listOf(
+                Vertex(VertexId("a"), GeoPosition(0.0, 170.0)),
+                Vertex(VertexId("b"), GeoPosition(0.0, -170.0)),
+                Vertex(VertexId("c"), GeoPosition(10.0, -170.0)),
+                Vertex(VertexId("d"), GeoPosition(10.0, 170.0)),
+            ),
+        )
+        val (east, west) = imageFillSurface(across, across.style as ShapeStyle.ImageFill).map { it as PicturePolygon }
+
+        assertEquals(listOf(170.0, 180.0, 180.0, 170.0), (0 until 4).map { east.getBoundary(0)[it].longitude.inDegrees })
+        assertEquals(listOf(-180.0, -170.0, -170.0, -180.0), (0 until 4).map { west.getBoundary(0)[it].longitude.inDegrees })
+        // One picture: the west side's place is the east side's moved round a whole turn, so 180 and -180 meet in its middle.
+        assertEquals(170.0, east.picture.area.minLongitude, 1e-9)
+        assertEquals(20.0, east.picture.area.longitudeSpan, 1e-9)
+        assertEquals(170.0 - 360.0, west.picture.area.minLongitude, 1e-9)
+        assertSame(east.picture.image, west.picture.image)
     }
 
     // -- in the layer
@@ -228,17 +259,25 @@ class ImageFillTest {
     }
 
     @Test
-    fun theLayerPutsThePictureBelowThePolygonWhichStaysTransparentAndPickable() = runTest {
-        val (layer, _, _) = layerWith(fill("layer"), backgroundScope)
+    fun theLayerLaysThePictureOnThePolygonItselfWhichStaysPickable() = runTest {
+        val (layer, _, _) = layerWith(fill("layer", opacity = 0.5f), backgroundScope)
+        delay(50)
+
+        val polygon = layer.toList().single() as PicturePolygon
+        assertEquals(0.5f, polygon.picture.opacity)
+        assertTrue(polygon.hasUserProperty(DrawLayer.ENTITY_ID_KEY))
+        assertTrue(polygon.isPickEnabled)
+    }
+
+    @Test
+    fun theLayerCutsAPictureForEachPartOfAShapeBeforehand() = runTest {
+        val (layer, _, _) = layerWith(fill("inscribed", fit = ImageFit.Inscribed), backgroundScope)
         delay(50)
 
         val renderables = layer.toList()
         assertEquals(2, renderables.size, "the picture and the polygon")
-        assertTrue(renderables[0] is SurfaceImage, "the picture is first, so it is drawn below")
-        val polygon = renderables[1] as Polygon
-        assertEquals(0f, polygon.attributes.interiorColor.alpha, "the polygon's own fill is invisible")
-        assertTrue(polygon.hasUserProperty(DrawLayer.ENTITY_ID_KEY))
-        assertTrue(polygon.isPickEnabled)
+        assertTrue(renderables[0] is PicturePolygon, "the picture is first, so it is drawn below")
+        assertEquals(0f, (renderables[1] as Polygon).attributes.interiorColor.alpha, "the polygon's own fill is invisible")
     }
 
     @Test
@@ -254,21 +293,38 @@ class ImageFillTest {
     }
 
     @Test
-    fun thePictureStepsAsideWhileAVertexOfThatShapeIsBeingDraggedAndComesBack() = runTest {
+    fun aShapeThatIsEditedKeepsItsPictureAndDoesNotMakeItAgain() = runTest {
         val (layer, stateMachine, _) = layerWith(fill("drag"), backgroundScope)
         val id = EntityId("A")
         stateMachine.onEvent(DrawEvent.Click(GeoPosition(12.0, 24.0), id))
         stateMachine.onEvent(DrawEvent.Click(GeoPosition(12.0, 24.0), id))
         assertEquals(DrawMode.Edit(id), stateMachine.state.value.mode)
         delay(50)
-        assertTrue(layer.any { it is SurfaceImage }, "the picture is there while editing")
+        val before = layer.filterIsInstance<PicturePolygon>().single()
+        assertTrue(before.isDynamic, "drawn apart from the cached map while it is edited")
 
         stateMachine.onEvent(DrawEvent.DragStart(GeoPosition(10.0, 20.0), VertexId("v1"), id))
+        stateMachine.onEvent(DrawEvent.DragMove(GeoPosition(9.0, 19.0)))
         delay(50)
-        assertFalse(layer.any { it is SurfaceImage }, "left out during the drag: it would be redone on every step")
+        val during = layer.filterIsInstance<PicturePolygon>().single()
+        assertNotSame(before, during)
+        assertSame(before.picture.image, during.picture.image)
+    }
 
-        stateMachine.onEvent(DrawEvent.DragEnd(GeoPosition(9.0, 19.0)))
-        delay(50)
-        assertTrue(layer.any { it is SurfaceImage }, "back once the shape has settled")
+    // -- the picture laid on the polygon
+
+    @Test
+    fun thePictureLiesWhereTheOneCutBeforehandDoes() {
+        for (style in listOf(fill("p1", fit = ImageFit.Stretch), fill("p2", scale = 0.5f), fill("p3", fit = ImageFit.Contain, scale = 0.5f), fill("p4", scale = 0.5f, anchorX = 0.3f, anchorY = 0.4f))) {
+            val cut = (surfaceOf(polygon(style), style) as PicturePolygon).picture.area
+            val laid = assertNotNull(
+                com.tcsappdev.worldwinddraw.core.raster.ImageFillRasterizer
+                    .pictureArea(60, 40, listOf(polygon(style).vertices.map { it.position }), style.fit, style.scale, style.anchorX, style.anchorY),
+            )
+            assertEquals(cut.minLatitude, laid.minLatitude, 0.05)
+            assertEquals(cut.minLongitude, laid.minLongitude, 0.05)
+            assertEquals(cut.latitudeSpan, laid.latitudeSpan, 0.1)
+            assertEquals(cut.longitudeSpan, laid.longitudeSpan, 0.1)
+        }
     }
 }

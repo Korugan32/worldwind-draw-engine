@@ -33,4 +33,7 @@ public class JtsOverlayEngine(private val gridSize: Double = PolygonOverlay.DEFA
     // A setback is not rounded to the grid: it makes new corners that no other source has to agree with.
     override fun inset(polygon: DrawnPolygon, distanceMeters: Double, newVertexId: () -> VertexId): List<List<Vertex>> =
         PolygonOverlay.inset(polygon, distanceMeters, newVertexId)
+
+    override fun inset(polygon: DrawnPolygon, distanceMeters: (ring: Int, edge: Int) -> Double, newVertexId: () -> VertexId): List<List<Vertex>> =
+        PolygonOverlay.inset(polygon, distanceMeters, newVertexId)
 }

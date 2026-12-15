@@ -9,5 +9,6 @@ import earth.worldwind.WorldWindow
 public fun WorldWindDrawEngine.attachTo(window: WorldWindow) {
     window.engine.layers.addLayer(layer)
     window.selectDragDetector.callback = input
+    attachScreen(window.engine) { window.selectDragDetector.callback }
     onRedrawNeeded(window::requestRedraw)
 }

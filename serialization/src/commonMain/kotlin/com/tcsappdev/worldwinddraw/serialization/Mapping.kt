@@ -87,6 +87,7 @@ internal object Encoder {
             LabelPosition.Right -> LabelPositionDto.Right
             LabelPosition.Center -> LabelPositionDto.Center
         },
+        bold = label.bold,
     )
 
     private fun style(style: ShapeStyle, pictures: MutableMap<String, ByteArray>): StyleDto = when (style) {
@@ -122,6 +123,7 @@ internal object Encoder {
             background = style.backgroundColor?.let(::hex),
             spacing = style.spacing,
             thickness = style.thickness,
+            opacity = style.opacity,
         )
     }
 
@@ -212,6 +214,7 @@ internal class Decoder(private val document: DocumentDto) {
             LabelPositionDto.Right -> LabelPosition.Right
             LabelPositionDto.Center -> LabelPosition.Center
         },
+        bold = dto.bold,
     )
 
     private fun style(dto: StyleDto): ShapeStyle = when (dto) {
@@ -247,6 +250,7 @@ internal class Decoder(private val document: DocumentDto) {
             backgroundColor = dto.background?.let(::color),
             spacing = dto.spacing,
             thickness = dto.thickness,
+            opacity = dto.opacity,
         )
     }
 

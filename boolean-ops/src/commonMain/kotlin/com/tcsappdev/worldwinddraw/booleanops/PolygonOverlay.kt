@@ -24,7 +24,8 @@ import kotlin.random.Random
  * the inputs keep their own position.
  *
  * **Not a sphere.** Longitude and latitude are used as a flat plane, like the rest of the library (`PolygonCenter`, `PolygonParts`): fine
- * for countries, small errors on long edges, and a shape that crosses the antimeridian is not handled.
+ * for countries, small errors on long edges. A shape across the antimeridian is first turned about the globe's axis until it is not cut
+ * (see `Antimeridian`), so it is handled like any other.
  *
  * The overlay itself is JTS's (OverlayNG, in its Kotlin Multiplatform port), see docs/PLAN.md (Faz 12b).
  */
@@ -61,11 +62,18 @@ public object PolygonOverlay {
      * mitred corners; a hole grows by the same distance. An empty list if nothing is left. Done on a flat map in metres around the plot, not on
      * longitude and latitude, so the distance is the same in every direction; every corner of the result is new.
      * @throws com.tcsappdev.worldwinddraw.core.overlay.InvalidShapeException if [polygon] is not a valid polygon.
-     * @throws IllegalArgumentException if [distanceMeters] is negative or not a number, or the plot crosses the antimeridian.
+     * @throws IllegalArgumentException if [distanceMeters] is negative or not a number.
      */
     public fun inset(
         polygon: DrawnPolygon,
         distanceMeters: Double,
+        newVertexId: () -> VertexId = ::randomVertexId,
+    ): List<List<Vertex>> = JtsOverlay.inset(polygon, distanceMeters, newVertexId)
+
+    /** The [inset] with a distance of its own for every edge of every ring (see [com.tcsappdev.worldwinddraw.core.overlay.InsetEngine.inset]). */
+    public fun inset(
+        polygon: DrawnPolygon,
+        distanceMeters: (ring: Int, edge: Int) -> Double,
         newVertexId: () -> VertexId = ::randomVertexId,
     ): List<List<Vertex>> = JtsOverlay.inset(polygon, distanceMeters, newVertexId)
 

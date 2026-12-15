@@ -187,7 +187,20 @@ class ImageFillRasterizerTest {
     fun nothingIsDrawnForAShapeWithNoAreaOrTooWideForOneBox() {
         assertNull(render(solid(4, 4, red), listOf(listOf(GeoPosition(0.0, 0.0), GeoPosition(0.0, 1.0)))), "fewer than 3 points")
         assertNull(render(solid(4, 4, red), listOf(listOf(GeoPosition(0.0, 0.0), GeoPosition(0.0, 1.0), GeoPosition(0.0, 2.0)))), "no height")
-        assertNull(render(solid(4, 4, red), listOf(square(0.0, -100.0, 1.0).map { GeoPosition(it.latitude, if (it.longitude > -99.5) 100.0 else -100.0) })), "spans over 180 degrees of longitude")
+        val wide = listOf(0.0 to -100.0, 0.0 to 0.0, 0.0 to 90.0, 1.0 to 90.0, 1.0 to 0.0, 1.0 to -100.0).map { (lat, lon) -> GeoPosition(lat, lon) }
+        assertNull(render(solid(4, 4, red), listOf(wide)), "spans over 180 degrees of longitude")
+    }
+
+    @Test
+    fun aShapeAcrossTheAntimeridianIsDrawnInABoxThatRunsOnPast180() {
+        // 170 east to 170 west: each edge the short way round, twenty degrees wide.
+        val across = listOf(GeoPosition(0.0, 170.0), GeoPosition(0.0, -170.0), GeoPosition(10.0, -170.0), GeoPosition(10.0, 170.0))
+        val result = assertNotNull(render(solid(4, 4, red), listOf(across)))
+
+        assertEquals(170.0, result.minLongitude, 1e-9)
+        assertEquals(190.0, result.maxLongitude, 1e-9)
+        // Filled all the way across, the middle (at 180) too, not the long way round the globe.
+        assertEquals(255, result.pixel(result.image.width / 2, result.image.height / 2).alpha())
     }
 
     // -- ImageFit.Inscribed

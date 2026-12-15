@@ -52,7 +52,16 @@ public object PolygonCenter {
      * points are ignored.
      */
     public fun visualCenterOfRings(rings: List<List<GeoPosition>>, relativePrecision: Double = 0.001): VisualCenter {
-        val first = rings.firstOrNull()?.firstOrNull() ?: throw IllegalArgumentException("A ring needs at least one point")
+        require(rings.firstOrNull()?.isNotEmpty() == true) { "A ring needs at least one point" }
+        // A shape across the antimeridian is looked at turned once so that it isn't cut, and its centre turned back.
+        val turn = Antimeridian.center(rings)
+        val center = flatCenter(Antimeridian.shifted(rings, turn), relativePrecision)
+        return if (turn == 0.0) center else center.copy(position = Antimeridian.shifted(center.position, -turn))
+    }
+
+    /** [visualCenterOfRings] for [rings] that don't cross the antimeridian. */
+    private fun flatCenter(rings: List<List<GeoPosition>>, relativePrecision: Double): VisualCenter {
+        val first = rings.first().first()
         val usable = rings.filter { it.size >= 3 }
         if (usable.isEmpty()) return VisualCenter(first, 0.0)
 

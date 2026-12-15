@@ -3,6 +3,7 @@ package com.tcsappdev.worldwinddraw.core.raster
 import com.tcsappdev.worldwinddraw.core.InternalWorldWindDrawApi
 
 import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
+import com.tcsappdev.worldwinddraw.core.geometry.Antimeridian
 import com.tcsappdev.worldwinddraw.core.geometry.GreatCircle
 import com.tcsappdev.worldwinddraw.core.geometry.PolygonCenter
 import com.tcsappdev.worldwinddraw.core.geometry.PolygonParts
@@ -36,6 +37,24 @@ public class RasterizedFill(
 )
 
 /**
+ * Where a picture lies on the ground, in degrees (see [ImageFillRasterizer.pictureArea]).
+ *
+ * @property minLatitude the latitude of its bottom edge.
+ * @property minLongitude the longitude of its left edge.
+ * @property latitudeSpan its height.
+ * @property longitudeSpan its width.
+ * @property coversShape whether no part of the shape's bounding box is left outside it.
+ */
+@InternalWorldWindDrawApi
+public class PictureArea(
+    public val minLatitude: Double,
+    public val minLongitude: Double,
+    public val latitudeSpan: Double,
+    public val longitudeSpan: Double,
+    public val coversShape: Boolean,
+)
+
+/**
  * Turns "this picture, fitted this way into this shape" into pixels: the picture placed in the
  * shape's bounding box and cut to the shape (anti-aliased), everything outside it transparent. The
  * result is meant to be laid on the globe over exactly that box, where latitude and longitude
@@ -50,11 +69,16 @@ public object ImageFillRasterizer {
     /** Edges are followed along the great circle at about this step, so the cut matches how the shape's edges are drawn. */
     private const val EDGE_STEP_DEGREES = 0.25
 
+    /** The grid [pictureArea] places pictures in: its longer side. */
+    private const val AREA_GRID = 1024
+
     /**
      * [rings] are the shape's outlines, filled with the even-odd rule — a ring inside another is
      * a hole, so this handles multi-part shapes and shapes with holes. Returns `null` if there is
-     * nothing to draw: no area, or a longitude span over 180 degrees (a shape across the
-     * antimeridian would need its box split).
+     * nothing to draw: no area, or a longitude span over 180 degrees.
+     *
+     * A shape across the antimeridian is worked on turned about the axis until it isn't cut ([Antimeridian.center]): its box then runs on
+     * past 180 (or below -180), and the result's longitudes say so. Whoever draws it splits the box at the antimeridian.
      *
      * The result's longer side is [maxDimension] pixels. Its pixel grid is proportioned like the
      * *ground* (a degree of longitude is shorter than a degree of latitude away from the equator),
@@ -74,6 +98,8 @@ public object ImageFillRasterizer {
         extendEdges: Boolean = false,
         edgeSoftness: Float = 0f,
     ): RasterizedFill? {
+        val turn = Antimeridian.center(rings)
+        val rings = Antimeridian.shifted(rings, turn)
         val points = rings.flatten()
         if (points.size < 3) return null
         val minLat = points.minOf { it.latitude }
@@ -113,7 +139,7 @@ public object ImageFillRasterizer {
                     radius = (center.radiusMeters / PolygonCenter.METERS_PER_DEGREE * boxHeight / latSpan).toFloat(),
                 )
             } else null
-            val fitted = placement(source, fit, scale, boxWidth, boxHeight, circle)
+            val fitted = placement(source.width, source.height, fit, scale, boxWidth, boxHeight, circle)
             // An anchor moves the picture's centre to that fraction of the piece's box (x from its west edge, y from its north edge).
             val placed = if (anchorX == null && anchorY == null) fitted else Placement(
                 left = if (anchorX != null) pieceLeft + anchorX * (pieceRight - pieceLeft) - fitted.width / 2 else fitted.left,
@@ -195,7 +221,74 @@ public object ImageFillRasterizer {
                 }
             }
         }
-        return RasterizedFill(PixelImage(width, height, out), windowMinLat, windowMinLon, windowMaxLat, windowMinLon + windowLonSpan)
+        return RasterizedFill(
+            PixelImage(width, height, out), windowMinLat, windowMinLon + turn, windowMaxLat, windowMinLon + windowLonSpan + turn,
+        )
+    }
+
+    /**
+     * Where a picture of [sourceWidth] by [sourceHeight] pixels lies on the ground when it fills [rings] this way, without making any pixels:
+     * for a renderer that cuts the picture to the shape itself. The same place [render] gives it. `null` when there is nothing to draw (see [render]),
+     * for [ImageFit.Inscribed], where each part of the shape has a picture of its own, and for a shape across the antimeridian: its picture
+     * runs on past 180, which a texture laid on the shape's own longitudes cannot follow ([render] can).
+     */
+    public fun pictureArea(
+        sourceWidth: Int,
+        sourceHeight: Int,
+        rings: List<List<GeoPosition>>,
+        fit: ImageFit,
+        scale: Float,
+        anchorX: Float? = null,
+        anchorY: Float? = null,
+    ): PictureArea? {
+        if (fit == ImageFit.Inscribed || sourceWidth <= 0 || sourceHeight <= 0 || Antimeridian.crosses(rings)) return null
+        var minLat = Double.MAX_VALUE
+        var maxLat = -Double.MAX_VALUE
+        var minLon = Double.MAX_VALUE
+        var maxLon = -Double.MAX_VALUE
+        for (ring in rings) for (point in ring) {
+            minLat = min(minLat, point.latitude)
+            maxLat = max(maxLat, point.latitude)
+            minLon = min(minLon, point.longitude)
+            maxLon = max(maxLon, point.longitude)
+        }
+        val latSpan = maxLat - minLat
+        val lonSpan = maxLon - minLon
+        if (latSpan <= 0.0 || lonSpan <= 0.0 || lonSpan > 180.0) return null
+        val groundWidth = lonSpan * max(cos((minLat + maxLat) / 2 * PI / 180.0), 0.05)
+        val longest = max(groundWidth, latSpan)
+        val boxWidth = max(2, (AREA_GRID * groundWidth / longest).roundToInt())
+        val boxHeight = max(2, (AREA_GRID * latSpan / longest).roundToInt())
+        val fitted = placement(sourceWidth, sourceHeight, fit, scale, boxWidth, boxHeight, null)
+        val left = if (anchorX != null) anchorX * boxWidth - fitted.width / 2 else fitted.left
+        val top = if (anchorY != null) anchorY * boxHeight - fitted.height / 2 else fitted.top
+        return PictureArea(
+            minLatitude = maxLat - (top + fitted.height).toDouble() / boxHeight * latSpan,
+            minLongitude = minLon + left.toDouble() / boxWidth * lonSpan,
+            latitudeSpan = fitted.height.toDouble() / boxHeight * latSpan,
+            longitudeSpan = fitted.width.toDouble() / boxWidth * lonSpan,
+            coversShape = left <= 0.5f && top <= 0.5f && left + fitted.width >= boxWidth - 0.5f && top + fitted.height >= boxHeight - 0.5f,
+        )
+    }
+
+    /**
+     * [source] with everything that does not depend on the shape drawn into it: its edges softened, laid over [background], and with [border]
+     * pixels of what lies around it (the background, or nothing) on every side.
+     */
+    public fun prepare(source: PixelImage, background: ColorRgba?, edgeSoftness: Float, border: Int): PixelImage {
+        val width = source.width + 2 * border
+        val height = source.height + 2 * border
+        val around = if (background == null) 0 else over(0, 0f, background, 1f, 1f)
+        val whole = Placement(0f, 0f, source.width.toFloat(), source.height.toFloat())
+        val out = IntArray(width * height) { around }
+        for (y in 0 until source.height) for (x in 0 until source.width) {
+            val pixel = source.argb[y * source.width + x]
+            val alpha = (pixel ushr 24) / 255f * if (edgeSoftness > 0f) softEdge(x + 0.5f, y + 0.5f, whole, edgeSoftness) else 1f
+            out[(y + border) * width + x + border] =
+                if (background == null) ((alpha * 255).roundToInt().coerceIn(0, 255) shl 24) or (pixel and 0x00FFFFFF)
+                else over(pixel, alpha, background, 1f, 1f)
+        }
+        return PixelImage(width, height, out)
     }
 
     /**
@@ -226,10 +319,10 @@ public object ImageFillRasterizer {
     /** A circle in pixels of the output grid: its centre and radius. */
     private class Circle(val x: Float, val y: Float, val radius: Float)
 
-    private fun placement(source: PixelImage, fit: ImageFit, scale: Float, destWidth: Int, destHeight: Int, circle: Circle?): Placement {
+    private fun placement(sourceWidth: Int, sourceHeight: Int, fit: ImageFit, scale: Float, destWidth: Int, destHeight: Int, circle: Circle?): Placement {
         if (fit == ImageFit.Inscribed && circle != null) {
             // The picture's corners touch the circle: its half diagonal is the radius, so its width is 2r * a / sqrt(a^2 + 1).
-            val aspect = source.width.toFloat() / source.height
+            val aspect = sourceWidth.toFloat() / sourceHeight
             val fitted = 2 * circle.radius * aspect / sqrt(aspect * aspect + 1)
             val width = fitted * scale
             val height = fitted / aspect * scale
@@ -238,10 +331,10 @@ public object ImageFillRasterizer {
         val (w, h) = when (fit) {
             ImageFit.Stretch -> destWidth.toFloat() to destHeight.toFloat()
             ImageFit.Contain, ImageFit.Cover, ImageFit.Inscribed -> {
-                val widthRatio = destWidth.toFloat() / source.width
-                val heightRatio = destHeight.toFloat() / source.height
+                val widthRatio = destWidth.toFloat() / sourceWidth
+                val heightRatio = destHeight.toFloat() / sourceHeight
                 val factor = if (fit == ImageFit.Contain) min(widthRatio, heightRatio) else max(widthRatio, heightRatio)
-                source.width * factor to source.height * factor
+                sourceWidth * factor to sourceHeight * factor
             }
         }
         val scaledWidth = w * scale

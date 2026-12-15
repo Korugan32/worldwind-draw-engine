@@ -1,3 +1,15 @@
+public final class com/tcsappdev/worldwinddraw/adapter/camera/CameraOrbit : com/tcsappdev/worldwinddraw/core/animation/Animatable {
+	public static final field Companion Lcom/tcsappdev/worldwinddraw/adapter/camera/CameraOrbit$Companion;
+	public static final field DEFAULT_DURATION_MS J
+	public fun <init> (Learth/worldwind/WorldWind;DDLcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Learth/worldwind/WorldWind;DDLcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun onTick (J)V
+}
+
+public final class com/tcsappdev/worldwinddraw/adapter/camera/CameraOrbit$Companion {
+	public final fun getSMOOTH ()Lcom/tcsappdev/worldwinddraw/core/animation/Easing;
+}
+
 public final class com/tcsappdev/worldwinddraw/adapter/engine/AttachTo_jvmKt {
 	public static final fun attachTo (Lcom/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngine;Learth/worldwind/WorldWindow;)V
 }
@@ -5,6 +17,8 @@ public final class com/tcsappdev/worldwinddraw/adapter/engine/AttachTo_jvmKt {
 public final class com/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngine {
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lcom/tcsappdev/worldwinddraw/core/overlay/OverlayEngine;ILcom/tcsappdev/worldwinddraw/core/style/HandleStyle;Lcom/tcsappdev/worldwinddraw/core/style/HighlightStyle;Z)V
 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lcom/tcsappdev/worldwinddraw/core/overlay/OverlayEngine;ILcom/tcsappdev/worldwinddraw/core/style/HandleStyle;Lcom/tcsappdev/worldwinddraw/core/style/HighlightStyle;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addShapes (Ljava/util/List;Ljava/util/Set;)V
+	public static synthetic fun addShapes$default (Lcom/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngine;Ljava/util/List;Ljava/util/Set;ILjava/lang/Object;)V
 	public final fun cancel ()V
 	public final fun cutBy-pzVkGBA (Ljava/lang/String;Ljava/lang/String;)V
 	public static synthetic fun cutBy-pzVkGBA$default (Lcom/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngine;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
@@ -22,6 +36,7 @@ public final class com/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngin
 	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun mergeWith-pzVkGBA (Ljava/lang/String;Ljava/lang/String;)V
 	public static synthetic fun mergeWith-pzVkGBA$default (Lcom/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngine;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun onDraftPointTapped (Lkotlin/jvm/functions/Function1;)V
 	public final fun onRedrawNeeded (Lkotlin/jvm/functions/Function0;)V
 	public final fun play (Lcom/tcsappdev/worldwinddraw/core/animation/Animatable;)V
 	public final fun redo ()V
@@ -36,7 +51,8 @@ public final class com/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngin
 }
 
 public final class com/tcsappdev/worldwinddraw/adapter/input/PickInputBridge : earth/worldwind/gesture/SelectDragCallback {
-	public fun <init> (Lcom/tcsappdev/worldwinddraw/core/state/DrawStateMachine;)V
+	public fun <init> (Lcom/tcsappdev/worldwinddraw/core/state/DrawStateMachine;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lcom/tcsappdev/worldwinddraw/core/state/DrawStateMachine;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun canMoveObjects (Ljava/lang/Object;)Z
 	public fun canPickObjects (Ljava/lang/Object;)Z
 	public fun onNothingContext ()V
@@ -67,12 +83,32 @@ public final class com/tcsappdev/worldwinddraw/adapter/layer/DrawLayer : earth/w
 	public synthetic fun <init> (Lcom/tcsappdev/worldwinddraw/core/repository/EntityRepository;Lcom/tcsappdev/worldwinddraw/core/state/DrawStateMachine;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;Lcom/tcsappdev/worldwinddraw/core/style/HandleStyle;Lcom/tcsappdev/worldwinddraw/core/style/HighlightStyle;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getHandleStyle ()Lcom/tcsappdev/worldwinddraw/core/style/HandleStyle;
 	public final fun getHighlightStyle ()Lcom/tcsappdev/worldwinddraw/core/style/HighlightStyle;
+	public final fun getOnRenderablesChanged ()Lkotlin/jvm/functions/Function2;
+	public final fun getPixelScale ()F
 	public fun onTick (J)V
 	public final fun setHandleStyle (Lcom/tcsappdev/worldwinddraw/core/style/HandleStyle;)V
 	public final fun setHighlightStyle (Lcom/tcsappdev/worldwinddraw/core/style/HighlightStyle;)V
+	public final fun setOnRenderablesChanged (Lkotlin/jvm/functions/Function2;)V
+	public final fun setPixelScale (F)V
 }
 
 public final class com/tcsappdev/worldwinddraw/adapter/layer/DrawLayer$Companion {
+}
+
+public final class com/tcsappdev/worldwinddraw/adapter/layer/ShapeTitle {
+	public fun <init> (Ljava/lang/String;FZ)V
+	public synthetic fun <init> (Ljava/lang/String;FZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAlways ()Z
+	public final fun getOpacity ()F
+	public final fun getText ()Ljava/lang/String;
+}
+
+public final class com/tcsappdev/worldwinddraw/adapter/layer/TitleLayer : earth/worldwind/layer/AbstractLayer {
+	public fun <init> (Lcom/tcsappdev/worldwinddraw/adapter/engine/WorldWindDrawEngine;Lkotlin/jvm/functions/Function1;)V
+	public final fun getMinShapeSize ()D
+	public final fun getTextSize ()I
+	public final fun setMinShapeSize (D)V
+	public final fun setTextSize (I)V
 }
 
 public final class com/tcsappdev/worldwinddraw/adapter/mapper/GeoPositionMapperKt {

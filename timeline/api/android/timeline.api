@@ -1,0 +1,101 @@
+public final class com/tcsappdev/worldwinddraw/timeline/CameraFlight : com/tcsappdev/worldwinddraw/core/animation/Animatable {
+	public fun <init> (Lcom/tcsappdev/worldwinddraw/timeline/FlightCamera;Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lcom/tcsappdev/worldwinddraw/timeline/FlightCamera;Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun onTick (J)V
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/CameraFlightKt {
+	public static final fun cameraMove (Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;FLkotlin/Pair;)Lcom/tcsappdev/worldwinddraw/timeline/CameraView;
+	public static synthetic fun cameraMove$default (Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;FLkotlin/Pair;ILjava/lang/Object;)Lcom/tcsappdev/worldwinddraw/timeline/CameraView;
+	public static final fun flight (Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/timeline/CameraView;F)Lcom/tcsappdev/worldwinddraw/timeline/CameraView;
+	public static final fun groundDistance (Lcom/tcsappdev/worldwinddraw/timeline/CameraView;Lcom/tcsappdev/worldwinddraw/timeline/CameraView;)D
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/CameraMove : java/lang/Enum {
+	public static final field Companion Lcom/tcsappdev/worldwinddraw/timeline/CameraMove$Companion;
+	public static final field Fly Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;
+	public static final field Follow Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;
+	public static final field FromSpace Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;
+	public static final field Orbit Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;
+	public static fun values ()[Lcom/tcsappdev/worldwinddraw/timeline/CameraMove;
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/CameraMove$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/CameraView {
+	public static final field Companion Lcom/tcsappdev/worldwinddraw/timeline/CameraView$Companion;
+	public fun <init> (DDDDD)V
+	public synthetic fun <init> (DDDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()D
+	public final fun copy (DDDDD)Lcom/tcsappdev/worldwinddraw/timeline/CameraView;
+	public static synthetic fun copy$default (Lcom/tcsappdev/worldwinddraw/timeline/CameraView;DDDDDILjava/lang/Object;)Lcom/tcsappdev/worldwinddraw/timeline/CameraView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAltitude ()D
+	public final fun getHeading ()D
+	public final fun getLatitude ()D
+	public final fun getLongitude ()D
+	public final fun getTilt ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/tcsappdev/worldwinddraw/timeline/CameraView$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/tcsappdev/worldwinddraw/timeline/CameraView$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/tcsappdev/worldwinddraw/timeline/CameraView;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/tcsappdev/worldwinddraw/timeline/CameraView;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/CameraView$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/tcsappdev/worldwinddraw/timeline/FlightCamera {
+	public abstract fun current ()Lcom/tcsappdev/worldwinddraw/timeline/CameraView;
+	public abstract fun set (Lcom/tcsappdev/worldwinddraw/timeline/CameraView;)V
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/Schedule {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getGroups ()Ljava/util/List;
+	public final fun getTotalMs ()J
+	public final fun groupAt (J)I
+	public final fun player (JJZJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Lcom/tcsappdev/worldwinddraw/core/animation/Animatable;
+	public static synthetic fun player$default (Lcom/tcsappdev/worldwinddraw/timeline/Schedule;JJZJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/tcsappdev/worldwinddraw/core/animation/Animatable;
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/Schedule$Span {
+	public fun <init> (Ljava/util/List;JJ)V
+	public final fun getEndMs ()J
+	public final fun getLengthMs ()J
+	public final fun getStartMs ()J
+	public final fun getSteps ()Ljava/util/List;
+}
+
+public final class com/tcsappdev/worldwinddraw/timeline/TimelineKt {
+	public static final fun canJoin (Ljava/util/List;ILkotlin/jvm/functions/Function2;)Z
+	public static synthetic fun canJoin$default (Ljava/util/List;ILkotlin/jvm/functions/Function2;ILjava/lang/Object;)Z
+	public static final fun groups (Ljava/util/List;Lkotlin/jvm/functions/Function2;)Ljava/util/List;
+	public static synthetic fun groups$default (Ljava/util/List;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun schedule (Ljava/util/List;Lkotlin/jvm/functions/Function2;)Lcom/tcsappdev/worldwinddraw/timeline/Schedule;
+	public static synthetic fun schedule$default (Ljava/util/List;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/tcsappdev/worldwinddraw/timeline/Schedule;
+}
+
+public abstract interface class com/tcsappdev/worldwinddraw/timeline/TimelineStep {
+	public abstract fun getDurationMs ()J
+	public abstract fun getHoldMs ()J
+	public abstract fun getTogether ()Z
+}
+

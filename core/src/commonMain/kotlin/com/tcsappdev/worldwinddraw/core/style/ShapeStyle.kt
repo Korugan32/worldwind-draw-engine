@@ -140,6 +140,7 @@ public sealed interface ShapeStyle {
      * [spacing] is the tile's side: along a horizontal or vertical line it is the distance to the next line, along a diagonal one the
      * distance measured along an axis (the lines themselves are `spacing / sqrt(2)` apart). [thickness] is a line's width, or the
      * diameter of a dot. On a line or a marker the hatching has nothing to fill, so [color] is used as a plain colour there.
+     * [opacity] fades the lines and the background together.
      */
     public data class Hatch(
         val pattern: HatchPattern,
@@ -147,8 +148,10 @@ public sealed interface ShapeStyle {
         val backgroundColor: ColorRgba? = null,
         val spacing: Int = 12,
         val thickness: Float = 2f,
+        val opacity: Float = 1f,
     ) : ShapeStyle {
         init {
+            require(opacity in 0f..1f) { "opacity must be between 0 and 1, was $opacity" }
             require(spacing in 4..256) { "spacing must be between 4 and 256 pixels, was $spacing" }
             require(thickness > 0f && thickness <= spacing) { "thickness must be positive and at most the spacing ($spacing), was $thickness" }
         }

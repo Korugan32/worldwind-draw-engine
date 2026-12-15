@@ -101,6 +101,7 @@ final object com.tcsappdev.worldwinddraw.measure/Measure { // com.tcsappdev.worl
 
 final object com.tcsappdev.worldwinddraw.measure/Setback { // com.tcsappdev.worldwinddraw.measure/Setback|null[0]
     final fun buildable(com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, kotlin/Double, com.tcsappdev.worldwinddraw.core.overlay/InsetEngine, kotlin/Function0<com.tcsappdev.worldwinddraw.core.geometry/VertexId>): com.tcsappdev.worldwinddraw.measure/Buildable // com.tcsappdev.worldwinddraw.measure/Setback.buildable|buildable(com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon;kotlin.Double;com.tcsappdev.worldwinddraw.core.overlay.InsetEngine;kotlin.Function0<com.tcsappdev.worldwinddraw.core.geometry.VertexId>){}[0]
+    final fun buildable(com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Double>, com.tcsappdev.worldwinddraw.core.overlay/InsetEngine, kotlin/Function0<com.tcsappdev.worldwinddraw.core.geometry/VertexId>): com.tcsappdev.worldwinddraw.measure/Buildable // com.tcsappdev.worldwinddraw.measure/Setback.buildable|buildable(com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon;kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Double>;com.tcsappdev.worldwinddraw.core.overlay.InsetEngine;kotlin.Function0<com.tcsappdev.worldwinddraw.core.geometry.VertexId>){}[0]
 }
 
 final object com.tcsappdev.worldwinddraw.measure/ShareSplit { // com.tcsappdev.worldwinddraw.measure/ShareSplit|null[0]

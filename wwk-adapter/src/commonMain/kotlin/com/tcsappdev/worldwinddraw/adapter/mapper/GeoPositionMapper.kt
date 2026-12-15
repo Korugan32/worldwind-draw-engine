@@ -4,6 +4,7 @@ import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
 import com.tcsappdev.worldwinddraw.core.geometry.GreatCircle
 import earth.worldwind.geom.Position
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.sin
@@ -21,7 +22,7 @@ public fun Position.toGeoPosition(): GeoPosition = GeoPosition(latitude.inDegree
 private const val MAX_EDGE_STEP_DEGREES = 180.0 / 64.0
 
 /**
- * The positions to give a WWK polygon or path for an outline through [positions]: the points themselves plus, on every edge longer than
+ * The positions to give a WWK polygon or path for an outline through [points]: the points themselves plus, on every edge longer than
  * [MAX_EDGE_STEP_DEGREES], points along the great circle between them, so a long edge still bends the way a great-circle edge does.
  * With these in place the shape's own subdivision is switched off (`maximumNumEdgeIntervals = 0`, see [disableEdgeSubdivision]).
  *
@@ -30,8 +31,10 @@ private const val MAX_EDGE_STEP_DEGREES = 180.0 / 64.0
  * few hundred countries. Adding only the points a long edge really needs costs next to nothing.
  *
  * [isClosed] adds the edge from the last point back to the first (a polygon); a path has one edge fewer than it has points.
+ * A point exactly on the antimeridian is put on the side of the point before it (see [onOneSideOfTheAntimeridian]).
  */
-internal fun densifiedWwkPositions(positions: List<GeoPosition>, isClosed: Boolean): List<Position> {
+internal fun densifiedWwkPositions(points: List<GeoPosition>, isClosed: Boolean): List<Position> {
+    val positions = onOneSideOfTheAntimeridian(points, isClosed)
     val result = ArrayList<Position>(positions.size)
     val edgeCount = if (isClosed) positions.size else positions.size - 1
     for (i in positions.indices) {
@@ -46,6 +49,25 @@ internal fun densifiedWwkPositions(positions: List<GeoPosition>, isClosed: Boole
         }
     }
     return result
+}
+
+/**
+ * [positions] with every point at longitude 180 or -180 (the same place) given the sign of the point before it that isn't on the
+ * antimeridian (for the first points of a path: of the first one that isn't).
+ *
+ * WWK tells an edge that crosses the antimeridian by the signs of its ends, and takes an edge from 180 to -180 for one that doesn't
+ * cross. A ring that goes 179, 180, -180, -179 (maps cut countries such as Russia there, and joining the parts leaves such corners)
+ * then crosses without WWK noticing: it finds an odd number of crossings and draws nothing at all.
+ */
+internal fun onOneSideOfTheAntimeridian(positions: List<GeoPosition>, isClosed: Boolean): List<GeoPosition> {
+    if (positions.none { abs(it.longitude) == 180.0 }) return positions
+    val start = (if (isClosed) positions.lastOrNull { abs(it.longitude) != 180.0 } else null)
+        ?: positions.firstOrNull { abs(it.longitude) != 180.0 }
+        ?: return positions
+    var side = start.longitude
+    return positions.map { p ->
+        if (abs(p.longitude) == 180.0) p.copy(longitude = if (side < 0) -180.0 else 180.0) else p.also { side = it.longitude }
+    }
 }
 
 /** The great-circle angle between two positions, in degrees. */

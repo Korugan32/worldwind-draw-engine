@@ -12,6 +12,7 @@ public final class com/tcsappdev/worldwinddraw/morph/DrawOutlineEffect : com/tcs
 }
 
 public final class com/tcsappdev/worldwinddraw/morph/DrawOutlineOptions {
+	public fun <init> ()V
 	public synthetic fun <init> (FLjava/lang/String;ZLcom/tcsappdev/worldwinddraw/core/style/ColorRgba;Ljava/lang/Float;Lcom/tcsappdev/worldwinddraw/core/style/ColorRgba;Lcom/tcsappdev/worldwinddraw/core/style/ColorRgba;FIFILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (FLjava/lang/String;ZLcom/tcsappdev/worldwinddraw/core/style/ColorRgba;Ljava/lang/Float;Lcom/tcsappdev/worldwinddraw/core/style/ColorRgba;Lcom/tcsappdev/worldwinddraw/core/style/ColorRgba;FIFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
@@ -41,9 +42,33 @@ public final class com/tcsappdev/worldwinddraw/morph/DrawOutlineOptions {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class com/tcsappdev/worldwinddraw/morph/HostDrawing {
+	public abstract fun of (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawableEntity;)Ljava/lang/Object;
+	public abstract fun shown (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawableEntity;F)Lcom/tcsappdev/worldwinddraw/core/geometry/DrawableEntity;
+}
+
 public final class com/tcsappdev/worldwinddraw/morph/Morph {
 	public static final field INSTANCE Lcom/tcsappdev/worldwinddraw/morph/Morph;
-	public final fun between (Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;F)Ljava/util/List;
+	public final fun between (Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;FLcom/tcsappdev/worldwinddraw/morph/MorphOptions;)Ljava/util/List;
+	public static synthetic fun between$default (Lcom/tcsappdev/worldwinddraw/morph/Morph;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;FLcom/tcsappdev/worldwinddraw/morph/MorphOptions;ILjava/lang/Object;)Ljava/util/List;
+	public final fun plan (Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/MorphOptions;)Lkotlin/jvm/functions/Function1;
+	public static synthetic fun plan$default (Lcom/tcsappdev/worldwinddraw/morph/Morph;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/MorphOptions;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/tcsappdev/worldwinddraw/morph/MorphOptions {
+	public static final field CONTAINED D
+	public static final field Companion Lcom/tcsappdev/worldwinddraw/morph/MorphOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;ZZLkotlin/jvm/functions/Function2;Lcom/tcsappdev/worldwinddraw/morph/HostDrawing;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ZZLkotlin/jvm/functions/Function2;Lcom/tcsappdev/worldwinddraw/morph/HostDrawing;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getByPlace ()Z
+	public final fun getDifference ()Lkotlin/jvm/functions/Function2;
+	public final fun getGrow ()Z
+	public final fun getHostDrawing ()Lcom/tcsappdev/worldwinddraw/morph/HostDrawing;
+	public final fun getNameOf ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/tcsappdev/worldwinddraw/morph/MorphOptions$Companion {
 }
 
 public final class com/tcsappdev/worldwinddraw/morph/RouteEffect : com/tcsappdev/worldwinddraw/core/animation/Animatable {
@@ -121,8 +146,8 @@ public final class com/tcsappdev/worldwinddraw/morph/SnapshotKt {
 }
 
 public final class com/tcsappdev/worldwinddraw/morph/SnapshotTransition : com/tcsappdev/worldwinddraw/core/animation/Animatable {
-	public fun <init> (Lcom/tcsappdev/worldwinddraw/core/repository/EntityRepository;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Lcom/tcsappdev/worldwinddraw/core/repository/EntityRepository;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/tcsappdev/worldwinddraw/core/repository/EntityRepository;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lcom/tcsappdev/worldwinddraw/morph/MorphOptions;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lcom/tcsappdev/worldwinddraw/core/repository/EntityRepository;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/morph/Snapshot;Lcom/tcsappdev/worldwinddraw/core/animation/AnimationSpec;Lcom/tcsappdev/worldwinddraw/morph/MorphOptions;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun isFinished ()Z
 	public fun onTick (J)V
 }

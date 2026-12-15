@@ -217,11 +217,31 @@ class ShareSplitTest {
     }
 
     @Test
-    fun aPlotAcrossTheAntimeridianIsRefusedButStillMeasured() {
-        // The overlay works on longitude and latitude as a flat plane: it cannot cut across longitude 180.
+    fun aPlotAcrossTheAntimeridianIsDividedLikeAnyOther() {
+        // 0.001 degrees west of 180 and some 200 m wide: the plot runs over to the other side.
         val plot = plot(10.0, 179.9990, 0.0 to 0.0, 200.0 to 0.0, 200.0 to 100.0, 0.0 to 100.0)
-        assertFailsWith<IllegalArgumentException> { ShareSplit.split(plot, listOf(1.0, 1.0), overlay, ::newId) }
-        near(200.0 * 100.0, Measure.area(plot), 1e-3)
+        val shares = listOf(1.0, 1.0, 1.0)
+        val result = ShareSplit.split(plot, shares, overlay, ::newId, cutBearing = 0.0)
+        assertShares(result, shares, plot)
+        // The cuts run north-south: the west piece is all east of 179.99, the east piece all west of -179.99 (no piece went round the globe).
+        val west = result.pieces.first().rings.flatten().map { it.position.longitude }
+        val east = result.pieces.last().rings.flatten().map { it.position.longitude }
+        assertTrue(west.all { it > 179.99 }, "west piece $west")
+        assertTrue(east.all { it < -179.99 }, "east piece $east")
+        // The plot's own corners are where they were.
+        val corners = plot.vertices.associate { it.id to it.position }
+        for (v in result.pieces.flatMap { it.rings.flatten() }) corners[v.id]?.let { assertEquals(it, v.position) }
+    }
+
+    @Test
+    fun aPlotAcrossTheAntimeridianWithAHoleIsDividedToo() {
+        val plot = plot(
+            -17.0, 179.9985, 0.0 to 0.0, 300.0 to 0.0, 300.0 to 300.0, 0.0 to 300.0,
+            holes = listOf(listOf(120.0 to 120.0, 180.0 to 120.0, 180.0 to 180.0, 120.0 to 180.0)),
+        )
+        val shares = listOf(1.0, 3.0)
+        assertShares(ShareSplit.split(plot, shares, overlay, ::newId), shares, plot)
+        assertShares(ShareSplit.split(plot, shares, overlay, ::newId, cutBearing = 45.0), shares, plot, "at 45 degrees")
     }
 
     @Test

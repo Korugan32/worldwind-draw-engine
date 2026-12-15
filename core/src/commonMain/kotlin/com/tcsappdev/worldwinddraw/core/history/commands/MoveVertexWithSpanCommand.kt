@@ -38,7 +38,7 @@ internal class MoveVertexWithSpanCommand(
     private val span: VertexSpan,
 ) : Command {
     override fun execute() {
-        val entity = repository.entities.value.first { it.id == entityId }
+        val entity = repository.entities.value.firstOrNull { it.id == entityId } ?: return
         val (current, isClosed) = verticesOf(entity) ?: return
         val original = span.originalVertices ?: current.also { span.originalVertices = it }
         val moved = SpanMover.move(original, vertexId, span.prevId, span.nextId, newPosition, isClosed)
@@ -47,7 +47,7 @@ internal class MoveVertexWithSpanCommand(
 
     override fun undo() {
         val original = span.originalVertices ?: return
-        val entity = repository.entities.value.first { it.id == entityId }
+        val entity = repository.entities.value.firstOrNull { it.id == entityId } ?: return
         repository.update(withVertices(entity, original))
     }
 

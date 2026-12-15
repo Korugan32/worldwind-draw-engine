@@ -55,6 +55,7 @@ class PickInputBridgeRingsTest {
         assertEquals(1, drag.ringIndex)
         assertEquals(0, drag.edgeIndex)
 
+        bridge.onObjectMoved(handle, Position.fromDegrees(2.5, 4.0, 0.0), Position.fromDegrees(2.5, 4.0, 0.0))
         bridge.onObjectMovingFinished(handle, Position.fromDegrees(2.5, 4.0, 0.0))
         assertEquals(4, polygon().rings[0].size, "the outer ring is as it was")
         assertEquals(5, polygon().rings[1].size)

@@ -67,4 +67,8 @@ internal actual fun decodePixels(bytes: ByteArray, maxDimension: Int): PixelImag
 internal actual fun imageSourceFromPixels(image: PixelImage, retainPixels: Boolean): ImageSource? =
     ImageSource.fromImageFactory(PixelsImageFactory(image, retainPixels))
 
+internal actual fun imageSourceFrom(make: () -> PixelImage?): ImageSource? = ImageSource.fromImageFactory(object : InMemoryImageFactory() {
+    override suspend fun createBitmap(): Bitmap? = make()?.let { Bitmap.createBitmap(it.argb, it.width, it.height, Bitmap.Config.ARGB_8888) }
+})
+
 internal actual suspend fun preloadImageBytes(bytes: ByteArray) {}

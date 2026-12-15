@@ -147,7 +147,7 @@ class OutlineWalkTest {
         val walk = OutlineWalk(bent)
         val cuts = listOf(0.0, 0.15, 0.4, 0.4001, 0.75, 1.0)
         val stretches = cuts.zipWithNext { a, b -> walk.pathBetween(a, b) }
-        stretches.zipWithNext { before, after -> assertNear(before.last(), after.first()) }
+        for ((before, after) in stretches.zipWithNext()) assertNear(before.last(), after.first())
         val joined = stretches.flatMapIndexed { i, s -> if (i == 0) s else s.drop(1) }
         assertNear(bent.first(), joined.first())
         assertNear(bent.first(), joined.last())

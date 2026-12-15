@@ -4,6 +4,7 @@ public final class com/tcsappdev/worldwinddraw/booleanops/JtsOverlayEngine : com
 	public synthetic fun <init> (DILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun difference (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lkotlin/jvm/functions/Function0;)Ljava/util/List;
 	public fun inset (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;)Ljava/util/List;
+	public fun inset (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)Ljava/util/List;
 	public fun union (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lkotlin/jvm/functions/Function0;)Ljava/util/List;
 	public fun validate (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;)Ljava/lang/String;
 }
@@ -14,7 +15,9 @@ public final class com/tcsappdev/worldwinddraw/booleanops/PolygonOverlay {
 	public final fun difference (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;)Ljava/util/List;
 	public static synthetic fun difference$default (Lcom/tcsappdev/worldwinddraw/booleanops/PolygonOverlay;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/util/List;
 	public final fun inset (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;)Ljava/util/List;
+	public final fun inset (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)Ljava/util/List;
 	public static synthetic fun inset$default (Lcom/tcsappdev/worldwinddraw/booleanops/PolygonOverlay;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun inset$default (Lcom/tcsappdev/worldwinddraw/booleanops/PolygonOverlay;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/util/List;
 	public final fun intersection (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;)Ljava/util/List;
 	public static synthetic fun intersection$default (Lcom/tcsappdev/worldwinddraw/booleanops/PolygonOverlay;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/util/List;
 	public final fun union (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLkotlin/jvm/functions/Function0;)Ljava/util/List;

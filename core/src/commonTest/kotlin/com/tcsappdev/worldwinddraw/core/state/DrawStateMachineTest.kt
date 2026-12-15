@@ -62,6 +62,43 @@ class DrawStateMachineTest {
         }
     }
 
+    // -- Shapes the host adds
+
+    private fun marker(id: String, size: Float = 48f) = DrawnMarker(EntityId(id), ShapeStyle.SolidColor(ColorRgba(0, 0, 0)), p(0.0, 0.0), size)
+    private fun Setup.ids() = repository.entities.value.map { it.id.id }
+
+    @Test
+    fun addedShapesAreOneStepAndReplacedOnesComeBackInTheirPlace() {
+        val s = Setup()
+        s.addPolygon("a"); s.addPolygon("b"); s.addPolygon("c")
+        s.machine.onEvent(DrawEvent.AddShapes(listOf(marker("x"), marker("y")), replacing = setOf(EntityId("b"))))
+        assertEquals(listOf("a", "c", "x", "y"), s.ids())
+        s.history.undo()
+        assertEquals(listOf("a", "b", "c"), s.ids())
+        s.history.redo()
+        assertEquals(listOf("a", "c", "x", "y"), s.ids())
+    }
+
+    @Test
+    fun aLookGivenAfterAddingSurvivesUndoAndRedo() {
+        val s = Setup()
+        s.machine.onEvent(DrawEvent.AddShapes(listOf(marker("x"))))
+        s.repository.update(marker("x", size = 99f))
+        s.history.undo()
+        s.history.redo()
+        assertEquals(99f, (s.repository.entities.value.single() as DrawnMarker).size)
+    }
+
+    @Test
+    fun undoingAnAddedShapeThatIsSelectedLetsGoOfIt() {
+        val s = Setup()
+        s.machine.onEvent(DrawEvent.AddShapes(listOf(marker("x"))))
+        s.machine.onEvent(DrawEvent.ModeChange(DrawMode.Select(EntityId("x"))))
+        s.history.undo()
+        assertEquals(DrawMode.Idle, s.mode())
+        assertTrue(s.ids().isEmpty())
+    }
+
     // -- Drawing session
 
     @Test
@@ -79,6 +116,36 @@ class DrawStateMachineTest {
         s.history.redo()
         assertEquals(3, s.points().size)
         assertFalse(s.history.canRedo.value)
+    }
+
+    @Test
+    fun aDraftPointCanBeDeletedOrMovedAsOneUndoStepEach() {
+        val s = Setup()
+        s.startPolygon()
+        s.click(p(0.0, 0.0)); s.click(p(1.0, 0.0)); s.click(p(1.0, 1.0))
+
+        s.machine.onEvent(DrawEvent.DeleteDraftPoint(1))
+        assertEquals(listOf(p(0.0, 0.0), p(1.0, 1.0)), s.points())
+        s.machine.onEvent(DrawEvent.MoveDraftPoint(0, p(2.0, 2.0)))
+        assertEquals(listOf(p(2.0, 2.0), p(1.0, 1.0)), s.points())
+        // No such point: nothing changes and no undo step is added.
+        s.machine.onEvent(DrawEvent.DeleteDraftPoint(5))
+        s.machine.onEvent(DrawEvent.MoveDraftPoint(-1, p(9.0, 9.0)))
+        assertEquals(listOf(p(2.0, 2.0), p(1.0, 1.0)), s.points())
+
+        s.history.undo()
+        assertEquals(listOf(p(0.0, 0.0), p(1.0, 1.0)), s.points())
+        s.history.undo()
+        assertEquals(listOf(p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)), s.points())
+    }
+
+    @Test
+    fun draftPointEventsAreIgnoredWhenNotDrawing() {
+        val s = Setup()
+        s.machine.onEvent(DrawEvent.DeleteDraftPoint(0))
+        s.machine.onEvent(DrawEvent.MoveDraftPoint(0, p(1.0, 1.0)))
+        assertEquals(DrawMode.Idle, s.mode())
+        assertFalse(s.history.canUndo.value)
     }
 
     @Test
@@ -389,5 +456,25 @@ class DrawStateMachineTest {
 
         assertFalse(s.history.canUndo.value)
         assertEquals(50f, s.marker("M").size)
+    }
+
+    @Test
+    fun aShapeThatIsTakenAwayWhileItIsEditedStopsNothing() {
+        val s = Setup()
+        s.addPolygon("gone")
+        val id = EntityId("gone")
+        val vertex = (s.repository.entities.value.single() as DrawnPolygon).vertices.first()
+        s.machine.onEvent(DrawEvent.ModeChange(DrawMode.Edit(id)))
+        s.machine.onEvent(DrawEvent.DragStart(vertex.position, vertex.id, id))
+        s.machine.onEvent(DrawEvent.DragMove(p(5.0, 5.0)))
+        s.machine.onEvent(DrawEvent.DragEnd(p(5.0, 5.0)))
+        s.machine.onEvent(DrawEvent.DragStart(p(5.0, 5.0), vertex.id, id))
+
+        s.repository.remove(id)
+
+        s.machine.onEvent(DrawEvent.DragMove(p(6.0, 6.0)))
+        s.machine.onEvent(DrawEvent.DragEnd(p(6.0, 6.0)))
+        while (s.history.canUndo.value) s.history.undo()
+        assertTrue(s.repository.entities.value.isEmpty())
     }
 }

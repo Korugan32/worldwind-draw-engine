@@ -6,6 +6,11 @@
 // - Show declarations: true
 
 // Library unique name: <worldwind-draw-engine:morph>
+abstract interface com.tcsappdev.worldwinddraw.morph/HostDrawing { // com.tcsappdev.worldwinddraw.morph/HostDrawing|null[0]
+    abstract fun of(com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity): kotlin/Any? // com.tcsappdev.worldwinddraw.morph/HostDrawing.of|of(com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity){}[0]
+    abstract fun shown(com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity, kotlin/Float): com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity // com.tcsappdev.worldwinddraw.morph/HostDrawing.shown|shown(com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity;kotlin.Float){}[0]
+}
+
 final class com.tcsappdev.worldwinddraw.morph/DrawOutlineEffect : com.tcsappdev.worldwinddraw.core.animation/Animatable { // com.tcsappdev.worldwinddraw.morph/DrawOutlineEffect|null[0]
     constructor <init>(com.tcsappdev.worldwinddraw.core.repository/EntityRepository, com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, com.tcsappdev.worldwinddraw.core.animation/AnimationSpec, com.tcsappdev.worldwinddraw.morph/DrawOutlineOptions = ..., kotlin/Function0<kotlin/Unit> = ...) // com.tcsappdev.worldwinddraw.morph/DrawOutlineEffect.<init>|<init>(com.tcsappdev.worldwinddraw.core.repository.EntityRepository;com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon;com.tcsappdev.worldwinddraw.core.animation.AnimationSpec;com.tcsappdev.worldwinddraw.morph.DrawOutlineOptions;kotlin.Function0<kotlin.Unit>){}[0]
 
@@ -53,6 +58,26 @@ final class com.tcsappdev.worldwinddraw.morph/DrawOutlineOptions { // com.tcsapp
     final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.morph/DrawOutlineOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.morph/DrawOutlineOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.morph/DrawOutlineOptions.toString|toString(){}[0]
+}
+
+final class com.tcsappdev.worldwinddraw.morph/MorphOptions { // com.tcsappdev.worldwinddraw.morph/MorphOptions|null[0]
+    constructor <init>(kotlin/Function1<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity, kotlin/String>? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function2<com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/Vertex>>>? = ..., com.tcsappdev.worldwinddraw.morph/HostDrawing? = ...) // com.tcsappdev.worldwinddraw.morph/MorphOptions.<init>|<init>(kotlin.Function1<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity,kotlin.String>?;kotlin.Boolean;kotlin.Boolean;kotlin.Function2<com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon,com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon,kotlin.collections.List<kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.Vertex>>>?;com.tcsappdev.worldwinddraw.morph.HostDrawing?){}[0]
+
+    final val byPlace // com.tcsappdev.worldwinddraw.morph/MorphOptions.byPlace|{}byPlace[0]
+        final fun <get-byPlace>(): kotlin/Boolean // com.tcsappdev.worldwinddraw.morph/MorphOptions.byPlace.<get-byPlace>|<get-byPlace>(){}[0]
+    final val difference // com.tcsappdev.worldwinddraw.morph/MorphOptions.difference|{}difference[0]
+        final fun <get-difference>(): kotlin/Function2<com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/Vertex>>>? // com.tcsappdev.worldwinddraw.morph/MorphOptions.difference.<get-difference>|<get-difference>(){}[0]
+    final val grow // com.tcsappdev.worldwinddraw.morph/MorphOptions.grow|{}grow[0]
+        final fun <get-grow>(): kotlin/Boolean // com.tcsappdev.worldwinddraw.morph/MorphOptions.grow.<get-grow>|<get-grow>(){}[0]
+    final val hostDrawing // com.tcsappdev.worldwinddraw.morph/MorphOptions.hostDrawing|{}hostDrawing[0]
+        final fun <get-hostDrawing>(): com.tcsappdev.worldwinddraw.morph/HostDrawing? // com.tcsappdev.worldwinddraw.morph/MorphOptions.hostDrawing.<get-hostDrawing>|<get-hostDrawing>(){}[0]
+    final val nameOf // com.tcsappdev.worldwinddraw.morph/MorphOptions.nameOf|{}nameOf[0]
+        final fun <get-nameOf>(): kotlin/Function1<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity, kotlin/String>? // com.tcsappdev.worldwinddraw.morph/MorphOptions.nameOf.<get-nameOf>|<get-nameOf>(){}[0]
+
+    final object Companion { // com.tcsappdev.worldwinddraw.morph/MorphOptions.Companion|null[0]
+        final const val CONTAINED // com.tcsappdev.worldwinddraw.morph/MorphOptions.Companion.CONTAINED|{}CONTAINED[0]
+            final fun <get-CONTAINED>(): kotlin/Double // com.tcsappdev.worldwinddraw.morph/MorphOptions.Companion.CONTAINED.<get-CONTAINED>|<get-CONTAINED>(){}[0]
+    }
 }
 
 final class com.tcsappdev.worldwinddraw.morph/RouteEffect : com.tcsappdev.worldwinddraw.core.animation/Animatable { // com.tcsappdev.worldwinddraw.morph/RouteEffect|null[0]
@@ -139,7 +164,7 @@ final class com.tcsappdev.worldwinddraw.morph/Snapshot { // com.tcsappdev.worldw
 }
 
 final class com.tcsappdev.worldwinddraw.morph/SnapshotTransition : com.tcsappdev.worldwinddraw.core.animation/Animatable { // com.tcsappdev.worldwinddraw.morph/SnapshotTransition|null[0]
-    constructor <init>(com.tcsappdev.worldwinddraw.core.repository/EntityRepository, com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.core.animation/AnimationSpec, kotlin/Function0<kotlin/Unit> = ...) // com.tcsappdev.worldwinddraw.morph/SnapshotTransition.<init>|<init>(com.tcsappdev.worldwinddraw.core.repository.EntityRepository;com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.core.animation.AnimationSpec;kotlin.Function0<kotlin.Unit>){}[0]
+    constructor <init>(com.tcsappdev.worldwinddraw.core.repository/EntityRepository, com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.core.animation/AnimationSpec, com.tcsappdev.worldwinddraw.morph/MorphOptions = ..., kotlin/Function0<kotlin/Unit> = ...) // com.tcsappdev.worldwinddraw.morph/SnapshotTransition.<init>|<init>(com.tcsappdev.worldwinddraw.core.repository.EntityRepository;com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.core.animation.AnimationSpec;com.tcsappdev.worldwinddraw.morph.MorphOptions;kotlin.Function0<kotlin.Unit>){}[0]
 
     final var isFinished // com.tcsappdev.worldwinddraw.morph/SnapshotTransition.isFinished|{}isFinished[0]
         final fun <get-isFinished>(): kotlin/Boolean // com.tcsappdev.worldwinddraw.morph/SnapshotTransition.isFinished.<get-isFinished>|<get-isFinished>(){}[0]
@@ -152,7 +177,8 @@ final object com.tcsappdev.worldwinddraw.morph/DrawOutline { // com.tcsappdev.wo
 }
 
 final object com.tcsappdev.worldwinddraw.morph/Morph { // com.tcsappdev.worldwinddraw.morph/Morph|null[0]
-    final fun between(com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.morph/Snapshot, kotlin/Float): kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity> // com.tcsappdev.worldwinddraw.morph/Morph.between|between(com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.morph.Snapshot;kotlin.Float){}[0]
+    final fun between(com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.morph/Snapshot, kotlin/Float, com.tcsappdev.worldwinddraw.morph/MorphOptions = ...): kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity> // com.tcsappdev.worldwinddraw.morph/Morph.between|between(com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.morph.Snapshot;kotlin.Float;com.tcsappdev.worldwinddraw.morph.MorphOptions){}[0]
+    final fun plan(com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.morph/Snapshot, com.tcsappdev.worldwinddraw.morph/MorphOptions = ...): kotlin/Function1<kotlin/Float, kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity>> // com.tcsappdev.worldwinddraw.morph/Morph.plan|plan(com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.morph.Snapshot;com.tcsappdev.worldwinddraw.morph.MorphOptions){}[0]
 }
 
 final object com.tcsappdev.worldwinddraw.morph/RouteMotion { // com.tcsappdev.worldwinddraw.morph/RouteMotion|null[0]

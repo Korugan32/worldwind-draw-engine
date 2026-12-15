@@ -8,10 +8,15 @@ import com.tcsappdev.worldwinddraw.core.style.HandleStyle
 import earth.worldwind.geom.AltitudeMode
 import earth.worldwind.geom.Position
 import earth.worldwind.render.Color
+import earth.worldwind.render.RenderContext
 import earth.worldwind.render.Renderable
 import earth.worldwind.shape.PathType
 import earth.worldwind.shape.Placemark
 import earth.worldwind.shape.PlacemarkAttributes
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
 
 /**
  * A vertex handle is two renderables at the same spot: the visible dot, which is *not*
@@ -33,7 +38,7 @@ internal fun vertexHandleRenderables(position: GeoPosition, style: HandleStyle, 
         altitudeMode = AltitudeMode.CLAMP_TO_GROUND
         isPickEnabled = false
     }
-    return listOf(dot, hitTarget(position, style.touchSizeFor(style.vertexDiameter)).apply(tag))
+    return listOf(dot, hitTarget(position, style.touchSizeFor(style.vertexDiameter)).apply(tag).withDot(style.vertexDiameter, style.tapSlack))
 }
 
 /** See [vertexHandleRenderables]; this is the smaller "+" handle on the middle of an edge. */
@@ -49,7 +54,7 @@ internal fun midpointHandleRenderables(position: GeoPosition, style: HandleStyle
         altitudeMode = AltitudeMode.CLAMP_TO_GROUND
         isPickEnabled = false
     }
-    return listOf(dot, hitTarget(position, style.touchSizeFor(style.midpointDiameter)).apply(tag))
+    return listOf(dot, hitTarget(position, style.touchSizeFor(style.midpointDiameter)).apply(tag).withDot(style.midpointDiameter, style.tapSlack))
 }
 
 /**
@@ -61,11 +66,29 @@ internal fun midpointHandleRenderables(position: GeoPosition, style: HandleStyle
 internal fun markerMoveTarget(position: GeoPosition, markerSize: Float, style: HandleStyle, tag: Placemark.() -> Unit): Renderable =
     hitTarget(position, style.touchSizeFor(markerSize)).apply(tag)
 
+/**
+ * The key under which a handle's grab area keeps how far (screen pixels) from its centre a tap still counts as on the handle: half
+ * its visible dot plus [HandleStyle.tapSlack]. `PickInputBridge` reads it; only the grab areas of vertex and "+" handles have it.
+ */
+internal const val TAP_RADIUS_KEY: String = "worldwinddraw.tapRadius"
+
+private fun Placemark.withDot(diameter: Float, slack: Float): Placemark = apply { putUserProperty(TAP_RADIUS_KEY, diameter / 2.0 + slack) }
+
 /** A fully transparent, image-less square [size] pixels wide: draws nothing, but is pickable. */
 private fun hitTarget(position: GeoPosition, size: Float): Placemark =
-    Placemark(position.toWwkPosition(), PlacemarkAttributes().apply { imageColor = TRANSPARENT; imageScale = size.toDouble() }).apply {
+    HitTarget(position.toWwkPosition(), PlacemarkAttributes().apply { imageColor = TRANSPARENT; imageScale = size.toDouble() }).apply {
         altitudeMode = AltitudeMode.CLAMP_TO_GROUND
     }
+
+/**
+ * Drawn for picking only. On the map it would be invisible but not harmless: WWK writes a placemark's depth even where it is transparent, so
+ * the square around one handle cut off whatever handle next to it lay a little farther from the camera.
+ */
+private class HitTarget(position: Position, attributes: PlacemarkAttributes) : Placemark(position, attributes) {
+    override fun doRender(rc: RenderContext) {
+        if (rc.isPickMode) super.doRender(rc)
+    }
+}
 
 private val TRANSPARENT = Color(1f, 1f, 1f, 0f)
 
@@ -97,3 +120,13 @@ internal fun edgeMidpoint(start: GeoPosition, end: GeoPosition): GeoPosition {
     start.toWwkPosition().interpolateAlongPath(end.toWwkPosition(), PathType.GREAT_CIRCLE, 0.5, scratch)
     return scratch.toGeoPosition()
 }
+
+/** About how far apart two nearby positions are, metres: good enough to compare with sizes on the screen. */
+internal fun roughMeters(a: GeoPosition, b: GeoPosition): Double {
+    val dLat = b.latitude - a.latitude
+    val turn = abs(b.longitude - a.longitude)
+    val dLon = minOf(turn, 360.0 - turn) * cos((a.latitude + b.latitude) / 2 * PI / 180.0)
+    return hypot(dLat, dLon) * METERS_PER_DEGREE
+}
+
+private const val METERS_PER_DEGREE = 111_320.0

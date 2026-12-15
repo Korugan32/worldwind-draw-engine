@@ -9,7 +9,7 @@ import earth.worldwind.geom.AltitudeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 
 // jvmTest, not commonTest, for the same reason as MarkerMapperTest: PlacemarkAttributes()
 // can't be constructed in Android's plain host unit tests (see StyleAttributesMapperTest).
@@ -22,10 +22,11 @@ class MarkerHighlightMapperTest {
     )
 
     @Test
-    fun highlightIsALargerNonPickableFrameClampedToTheGround() {
+    fun highlightIsANonPickableRingClampedToTheGround() {
         val highlight = marker.toWwkHighlight(ColorRgba(0, 255, 0))
 
-        assertTrue(highlight.attributes.imageScale > marker.size)
+        assertNotNull(highlight.attributes.imageSource)
+        assertFalse(highlight.attributes.isDepthTest)
         assertFalse(highlight.isPickEnabled)
         assertEquals(AltitudeMode.CLAMP_TO_GROUND, highlight.altitudeMode)
         assertEquals(1f, highlight.attributes.imageColor.green)

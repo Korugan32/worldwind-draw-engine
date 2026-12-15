@@ -43,10 +43,9 @@ class WorldWindDrawEngineTest {
     }
 
     @Test
-    fun theLayerAndTheInputAreTheOnesItMade() = runTest {
+    fun theInputIsThePickBridge() = runTest {
         val engine = engine()
         assertTrue(engine.input is PickInputBridge)
-        assertTrue(engine.layer is DrawLayer)
     }
 
     @Test

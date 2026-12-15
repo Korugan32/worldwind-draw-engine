@@ -18,7 +18,17 @@ public interface InsetEngine {
      * their ids from [newVertexId].
      *
      * @throws InvalidShapeException if [polygon] is not a valid polygon.
-     * @throws IllegalArgumentException if [distanceMeters] is negative or not a number, or the plot crosses the antimeridian (longitude 180).
+     * @throws IllegalArgumentException if [distanceMeters] is negative or not a number, or the engine cannot
+     *   handle the plot (the `boolean-ops` engine handles one across the antimeridian).
      */
     public fun inset(polygon: DrawnPolygon, distanceMeters: Double, newVertexId: () -> VertexId): List<List<Vertex>>
+
+    /**
+     * Like the other [inset], with a distance of its own for every edge: [distanceMeters] is asked for each ring ([DrawnPolygon.rings]) and each
+     * edge of it (edge `i` goes from vertex `i` to the next one). Two edges that meet in a nearly straight line keep their own distance up to
+     * their common corner, so the result has a step there. Meant for plots, not for outlines with thousands of points. An engine that cannot
+     * do this throws [UnsupportedOperationException].
+     */
+    public fun inset(polygon: DrawnPolygon, distanceMeters: (ring: Int, edge: Int) -> Double, newVertexId: () -> VertexId): List<List<Vertex>> =
+        throw UnsupportedOperationException("this engine has no inset with a distance for each edge")
 }

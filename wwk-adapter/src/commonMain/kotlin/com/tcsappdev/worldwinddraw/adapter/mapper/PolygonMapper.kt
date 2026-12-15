@@ -1,5 +1,8 @@
 package com.tcsappdev.worldwinddraw.adapter.mapper
 
+import com.tcsappdev.worldwinddraw.adapter.layer.FixedPolygon
+import com.tcsappdev.worldwinddraw.adapter.layer.PictureFill
+import com.tcsappdev.worldwinddraw.adapter.layer.PicturePolygon
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon
 import earth.worldwind.geom.AltitudeMode
 import earth.worldwind.shape.Polygon
@@ -25,8 +28,13 @@ import earth.worldwind.shape.Polygon
  * carrying both interior and outline settings, unlike `core`'s model where they're two
  * separate styles (see [DrawnPolygon]'s KDoc for why).
  */
-public fun DrawnPolygon.toWwkPolygon(): Polygon =
-    Polygon(densifiedWwkPositions(vertices.map { it.position }, isClosed = true), style.toWwkShapeAttributes()).apply {
+public fun DrawnPolygon.toWwkPolygon(): Polygon = toWwkPolygon(null)
+
+/** [toWwkPolygon] with [picture] (what the polygon's image fill shows) laid on it. */
+internal fun DrawnPolygon.toWwkPolygon(picture: PictureFill?): Polygon {
+    val positions = densifiedWwkPositions(vertices.map { it.position }, isClosed = true)
+    val polygon = if (picture == null) FixedPolygon(positions, style.toWwkShapeAttributes()) else PicturePolygon(positions, style.toWwkShapeAttributes(), picture)
+    return polygon.apply {
         altitudeMode = AltitudeMode.CLAMP_TO_GROUND
         isFollowTerrain = true
         disableEdgeSubdivision(this)
@@ -42,3 +50,4 @@ public fun DrawnPolygon.toWwkPolygon(): Polygon =
             attributes.isDrawOutline = false
         }
     }
+}

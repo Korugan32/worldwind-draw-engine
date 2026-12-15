@@ -18,13 +18,15 @@ public object PolygonParts {
      */
     public fun split(rings: List<List<GeoPosition>>): List<List<List<GeoPosition>>> {
         val usable = rings.filter { it.size >= 3 }
+        // Which ring lies around which is asked on a flat plane: a shape across the antimeridian is turned until it isn't cut.
+        val flat = Antimeridian.shifted(usable, Antimeridian.center(usable))
         // A ring can only lie around a point inside its own bounding box, which is what is asked first: most pairs of rings (the islands
         // of an archipelago) are told apart by that alone, so the ring-by-ring test runs for few of them.
-        val boxes = usable.map { Box.of(it) }
+        val boxes = flat.map { Box.of(it) }
         // For every ring, the indices of the other rings that lie around it.
-        val around = usable.mapIndexed { i, ring ->
+        val around = flat.mapIndexed { i, ring ->
             val point = ring.first()
-            usable.indices.filter { j -> j != i && boxes[j].holds(point) && contains(usable[j], point) }
+            flat.indices.filter { j -> j != i && boxes[j].holds(point) && contains(flat[j], point) }
         }
         val parts = ArrayList<MutableList<List<GeoPosition>>>()
         val partOf = HashMap<Int, Int>() // index of an outline -> its place in parts
