@@ -103,7 +103,7 @@ class DrawLayerEditReuseTest {
     }
 
     @Test
-    fun theShapeBeingEditedIsDrawnWholeAtACoarseLevelWhileOthersStaySimplified() = runTest {
+    fun theShapeBeingEditedStaysSimplifiedButShowsTheVertexBeingDragged() = runTest {
         val (layer, stateMachine, _) = setup(backgroundScope, vertexCount = 200)
         delay(50)
         layer.applyLod(8)
@@ -113,8 +113,18 @@ class DrawLayerEditReuseTest {
         stateMachine.onEvent(DrawEvent.ModeChange(DrawMode.Edit(a)))
         delay(50)
 
-        assertEquals(200, (layer.shapeOf(a) as Polygon).getBoundary(0).size, "an edit must see every vertex")
-        assertTrue((layer.shapeOf(b) as Polygon).getBoundary(0).size < 200)
+        val before = (layer.shapeOf(a) as Polygon).getBoundary(0)
+        assertTrue(before.size < 200, "what is left out is smaller than a pixel")
+
+        // A vertex that is not drawn at this level, moved well out of the outline.
+        val hidden = polygon(a, 200).vertices.first { v -> before.none { it.latitude.inDegrees == v.position.latitude && it.longitude.inDegrees == v.position.longitude } }
+        stateMachine.onEvent(DrawEvent.DragStart(hidden.position, hidden.id, a))
+        stateMachine.onEvent(DrawEvent.DragMove(GeoPosition(3.0, 3.0)))
+        delay(50)
+
+        val during = (layer.shapeOf(a) as Polygon).getBoundary(0)
+        assertTrue(during.size < 200)
+        assertTrue(during.any { it.latitude.inDegrees == 3.0 && it.longitude.inDegrees == 3.0 })
     }
 
     // -- Edit handles for a shape with many points
@@ -220,15 +230,14 @@ class DrawLayerEditReuseTest {
         stateMachine.onEvent(DrawEvent.ModeChange(DrawMode.Edit(a, selectedVertexId = VertexId("${a.id}2"))))
         delay(50)
 
-        // Without a handle image (the JVM has none) the dot is a plain square in the handle's fill colour.
-        fun fill(vertexId: String): Triple<Float, Float, Float> {
+        fun image(vertexId: String): Any? {
             val target = layer.vertexHandles().single { it.getUserProperty<VertexId>(DrawLayer.VERTEX_ID_KEY)?.id == vertexId }
-            val dot = layer.filterIsInstance<Placemark>().first { it.position.latitude == target.position.latitude && it.position.longitude == target.position.longitude && it !== target }
-            return Triple(dot.attributes.imageColor.red, dot.attributes.imageColor.green, dot.attributes.imageColor.blue)
+            return layer.filterIsInstance<Placemark>()
+                .first { it.position.latitude == target.position.latitude && it.position.longitude == target.position.longitude && it !== target }.attributes.imageSource
         }
-        val selected = com.tcsappdev.worldwinddraw.core.style.HandleStyle().selectedFillColor
-        assertEquals(selected.red / 255f, fill("${a.id}2").first, 1e-3f)
-        assertTrue(fill("${a.id}1").first != fill("${a.id}2").first || fill("${a.id}1").third != fill("${a.id}2").third, "the other handles keep the ordinary colour")
+        val style = com.tcsappdev.worldwinddraw.core.style.HandleStyle()
+        assertSame(vertexHandleImage(style.ringColor, style.selectedFillColor), image("${a.id}2"))
+        assertSame(vertexHandleImage(style.ringColor, style.fillColor), image("${a.id}1"))
     }
 
     @Test

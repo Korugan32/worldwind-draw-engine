@@ -7,15 +7,25 @@ plugins {
 // Faz 14: runs the library on iOS and in the browser (Compose Multiplatform), to prove it works there and to find what does not.
 // Not published and not part of the library: it is a consumer, like :demo.
 kotlin {
+    // Two ways to run on iOS: the executable is packaged by scripts/ios-sim-run.sh (simulator only, no Xcode project); the framework is what the
+    // Xcode project in iosApp/ links (it is the way to a real iPhone: Xcode signs the app). See iosApp/README.md.
     iosArm64 {
         binaries.executable {
             entryPoint = "com.tcsappdev.worldwinddraw.demomp.main"
+        }
+        binaries.framework {
+            baseName = "DemoKit"
+            isStatic = true
         }
     }
 
     iosSimulatorArm64 {
         binaries.executable {
             entryPoint = "com.tcsappdev.worldwinddraw.demomp.main"
+        }
+        binaries.framework {
+            baseName = "DemoKit"
+            isStatic = true
         }
     }
 

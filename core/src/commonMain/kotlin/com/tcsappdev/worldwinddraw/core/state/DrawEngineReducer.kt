@@ -10,6 +10,7 @@ import com.tcsappdev.worldwinddraw.core.geometry.VertexId
 import com.tcsappdev.worldwinddraw.core.history.Command
 import com.tcsappdev.worldwinddraw.core.history.commands.AddEntityCommand
 import com.tcsappdev.worldwinddraw.core.history.commands.AddRingCommand
+import com.tcsappdev.worldwinddraw.core.history.commands.AddShapesCommand
 import com.tcsappdev.worldwinddraw.core.history.commands.CombineShapesCommand
 import com.tcsappdev.worldwinddraw.core.history.commands.RemoveRingCommand
 import com.tcsappdev.worldwinddraw.core.history.commands.SetDescriptionCommand
@@ -83,6 +84,8 @@ internal object DrawEngineReducer {
         is DrawEvent.FinishDrawing -> reduceFinishDrawing(state, event, repository)
         is DrawEvent.DeleteSelected -> reduceDeleteSelected(state, repository)
         is DrawEvent.DeleteSelectedVertex -> reduceDeleteSelectedVertex(state, repository)
+        is DrawEvent.DeleteDraftPoint -> reduceDraftPoints(state, event.index) { points -> points.filterIndexed { i, _ -> i != event.index } }
+        is DrawEvent.MoveDraftPoint -> reduceDraftPoints(state, event.index) { points -> points.replacedAt(event.index, event.position) }
         is DrawEvent.DeleteSelectedRing -> reduceDeleteSelectedRing(state, repository)
         is DrawEvent.SimplifyShape -> reduceSimplifyShape(state, event, repository)
         is DrawEvent.ResizeMarker -> reduceResizeMarker(state, event, repository)
@@ -92,6 +95,9 @@ internal object DrawEngineReducer {
         is DrawEvent.SetZIndex -> reduceOnSelected(state) { SetZIndexCommand(repository, it, event.zIndex) }
         is DrawEvent.MergeWith -> reduceCombine(state, repository, overlay, event.otherId, event.idPrefix, merge = true)
         is DrawEvent.CutBy -> reduceCombine(state, repository, overlay, event.cutterId, event.idPrefix, merge = false)
+        is DrawEvent.AddShapes -> if (event.shapes.isEmpty() && event.replacing.isEmpty()) ReduceResult(state) else {
+            ReduceResult(state, commands = listOf(AddShapesCommand(repository, event.shapes, event.replacing)))
+        }
         is DrawEvent.BringToFront -> reduceMoveInOrder(state, repository, toFront = true)
         is DrawEvent.SendToBack -> reduceMoveInOrder(state, repository, toFront = false)
     }
@@ -410,6 +416,14 @@ internal object DrawEngineReducer {
             )
         }
         return ReduceResult(state.copy(mode = after), modeChange = recordedIfDraft(before, after))
+    }
+
+    /** Changes the draft's points if it has one at [index] (see [DrawEvent.DeleteDraftPoint], [DrawEvent.MoveDraftPoint]); one undo step. */
+    private fun reduceDraftPoints(state: DrawEngineState, index: Int, change: (List<GeoPosition>) -> List<GeoPosition>): ReduceResult {
+        val mode = state.mode as? DrawMode.Draw ?: return ReduceResult(state)
+        if (index !in mode.pendingVertices.indices) return ReduceResult(state)
+        val after = mode.copy(pendingVertices = change(mode.pendingVertices), activeDrag = null)
+        return ReduceResult(state.copy(mode = after), modeChange = recordedIfDraft(mode, after))
     }
 
     /** A [DrawMode] change as an undo step, if it involves a draft and actually changes something (see [UndoableModeChange]). */

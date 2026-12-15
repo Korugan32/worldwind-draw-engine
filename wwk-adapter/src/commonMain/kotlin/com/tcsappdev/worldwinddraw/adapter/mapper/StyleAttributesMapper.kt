@@ -51,7 +51,7 @@ public fun ShapeStyle.toWwkLineAttributes(width: Float): ShapeAttributes {
         is ShapeStyle.ImagePattern -> imageOutline(image, opacity, width)
         // A line has no interior to hatch: it is drawn in the hatching's colour.
         is ShapeStyle.Hatch -> ShapeAttributes().apply {
-            outlineColor = color.toWwkColor()
+            outlineColor = color.toWwkColor().also { it.alpha *= opacity }
             outlineWidth = width
         }
         is ShapeStyle.ImageFill -> imageOutline(image, opacity, width)
@@ -73,7 +73,7 @@ public fun ShapeStyle.toWwkPlacemarkAttributes(size: Float): PlacemarkAttributes
         }
         is ShapeStyle.ImagePattern -> imageIcon(image, opacity, size)
         is ShapeStyle.Hatch -> PlacemarkAttributes().apply {
-            imageColor = color.toWwkColor()
+            imageColor = color.toWwkColor().also { it.alpha *= opacity }
             imageScale = size.toDouble()
         }
         is ShapeStyle.ImageFill -> imageIcon(image, opacity, size)
@@ -106,8 +106,8 @@ private fun hatchInterior(hatch: ShapeStyle.Hatch): ShapeAttributes = ShapeAttri
         interiorColor = PLACEHOLDER_COLOR
     } else {
         interiorImageSource = source
-        // White leaves the tile's pixels untinted; the lines' own alpha is in the pixels.
-        interiorColor = Color(1f, 1f, 1f, 1f)
+        // White leaves the tile's pixels untinted; the lines' own alpha is in the pixels, the hatching's opacity is applied as it is drawn.
+        interiorColor = Color(1f, 1f, 1f, hatch.opacity)
     }
 }
 
@@ -116,7 +116,9 @@ private object HatchSources {
     private const val MAX_ENTRIES = 16
     private val cache = LinkedHashMap<ShapeStyle.Hatch, ImageSource>()
 
-    fun get(hatch: ShapeStyle.Hatch): ImageSource? {
+    fun get(style: ShapeStyle.Hatch): ImageSource? {
+        // The tile doesn't depend on the opacity: one that fades in or out keeps its texture.
+        val hatch = style.copy(opacity = 1f)
         cache[hatch]?.let { return it }
         val tile = HatchTile.render(hatch.pattern, hatch.color, hatch.backgroundColor, hatch.spacing, hatch.thickness)
         val source = imageSourceFromPixels(tile) ?: return null

@@ -85,7 +85,7 @@ class DrawJsonTest {
             ShapeStyle.ImagePattern(ImageRef.Bytes("flag", flag)),
             GeoPosition(39.93, 32.86, 850.0),
             size = 64f,
-            label = MarkerLabel("Ankara", ColorRgba(255, 230, 0, 120), 20, ColorRgba(1, 2, 3, 4), LabelPosition.Below),
+            label = MarkerLabel("Ankara", ColorRgba(255, 230, 0, 120), 20, ColorRgba(1, 2, 3, 4), LabelPosition.Below, bold = true),
             description = "capital",
             zIndex = 7,
         ),

@@ -26,9 +26,11 @@ class PickInputBridgeTest {
     private fun bridge() = PickInputBridge(DrawStateMachine(HistoryManager(), EntityRepository()))
 
     @Test
-    fun canPickObjectsIsAlwaysTrue() {
+    fun canPickObjectsIsTrueForEverythingButTheTerrain() {
         // Required for onObjectPicked to ever fire at all — see SelectDragCallback's KDoc.
         assertTrue(bridge().canPickObjects(userObject = "anything"))
+        // The web lists the terrain as a picked object, as its Position: that tap goes to onTerrainPicked.
+        assertFalse(bridge().canPickObjects(userObject = Position.fromDegrees(1.0, 2.0, 350.0)))
     }
 
     @Test
@@ -122,11 +124,14 @@ class PickInputBridgeTest {
         fun positionOf(id: VertexId) =
             (repository.entities.value.first { it.id == entityId } as DrawnPolygon).vertices.first { it.id == id }.position
 
-        bridge.onObjectMoved(vertexHandle, Position.fromDegrees(0.0, 0.0, 0.0), Position.fromDegrees(5.0, 5.0, 0.0))
+        // Picked positions carry the terrain's elevation; the vertex stays on the ground.
+        bridge.onObjectMoved(vertexHandle, Position.fromDegrees(0.0, 0.0, 0.0), Position.fromDegrees(5.0, 5.0, 1200.0))
         assertEquals(GeoPosition(5.0, 5.0), positionOf(vertexId))
         assertFalse(historyManager.canUndo.value) // live preview only, not recorded yet
 
-        bridge.onObjectMovingFinished(vertexHandle, Position.fromDegrees(9.0, 9.0, 0.0))
+        bridge.onObjectMoved(vertexHandle, Position.fromDegrees(0.0, 0.0, 0.0), Position.fromDegrees(9.0, 9.0, 800.0))
+        // WWK 2.1.1 on the web and iOS ends a drag with the position it STARTED at: the drop is where the finger last moved.
+        bridge.onObjectMovingFinished(vertexHandle, Position.fromDegrees(0.0, 0.0, 0.0))
         assertEquals(GeoPosition(9.0, 9.0), positionOf(vertexId))
         assertTrue(historyManager.canUndo.value)
 
@@ -251,6 +256,7 @@ class PickInputBridgeTest {
         bridge.onObjectMoved(midpointHandle, Position.fromDegrees(0.5, 0.2, 0.0), Position.fromDegrees(0.5, 0.25, 0.0))
         assertEquals(0.05, livePosition().longitude, 1e-9)
 
+        bridge.onObjectMoved(midpointHandle, Position.fromDegrees(0.5, 0.3, 0.0), Position.fromDegrees(0.5, 0.3, 0.0))
         bridge.onObjectMovingFinished(midpointHandle, Position.fromDegrees(0.5, 0.3, 0.0))
 
         val afterInsert = currentVertices()
@@ -352,6 +358,7 @@ class PickInputBridgeTest {
         bridge.onObjectMoved(handle, Position.fromDegrees(1.0, 0.0, 0.0), Position.fromDegrees(1.2, 0.1, 0.0))
         assertEquals(GeoPosition(1.2, 0.1), stateMachine.draft().pendingVertices[1])
         bridge.onObjectMoved(handle, Position.fromDegrees(1.2, 0.1, 0.0), Position.fromDegrees(1.5, 0.3, 0.0))
+        bridge.onObjectMoved(handle, Position.fromDegrees(1.6, 0.4, 0.0), Position.fromDegrees(1.6, 0.4, 0.0))
         bridge.onObjectMovingFinished(handle, Position.fromDegrees(1.6, 0.4, 0.0))
 
         assertEquals(listOf(GeoPosition(0.0, 0.0), GeoPosition(1.6, 0.4), GeoPosition(1.0, 1.0)), stateMachine.draft().pendingVertices)
@@ -370,6 +377,7 @@ class PickInputBridgeTest {
         assertEquals(GeoPosition(0.5, 0.0), live, "starts exactly at the handle, no leap to the finger")
         assertEquals(3, stateMachine.draft().pendingVertices.size, "nothing inserted until the drop")
 
+        bridge.onObjectMoved(handle, Position.fromDegrees(0.5, 0.3, 0.0), Position.fromDegrees(0.5, 0.3, 0.0))
         bridge.onObjectMovingFinished(handle, Position.fromDegrees(0.5, 0.3, 0.0))
 
         val points = stateMachine.draft().pendingVertices
@@ -420,6 +428,7 @@ class PickInputBridgeTest {
         assertEquals(1.3, repository.markerPosition().latitude, 1e-9) // 1.0 + (1.5 - 1.2)
         assertEquals(1.5, repository.markerPosition().longitude, 1e-9) // 1.0 + (1.8 - 1.3)
 
+        bridge.onObjectMoved(target, Position.fromDegrees(1.6, 2.0, 0.0), Position.fromDegrees(1.6, 2.0, 0.0))
         bridge.onObjectMovingFinished(target, Position.fromDegrees(1.6, 2.0, 0.0))
         assertEquals(1.4, repository.markerPosition().latitude, 1e-9)
         assertEquals(1.7, repository.markerPosition().longitude, 1e-9)

@@ -106,7 +106,7 @@ class RouteMotionTest {
         assertEquals(greens.sorted(), greens)
         assertTrue(greens.last() > greens.first())
         assertEquals(ShapeStyle.SolidColor(red), shapes.lines().single { it.id.id == "r#trail" }.style)
-        bands.zipWithNext { a, b -> assertTrue(near(a.vertices.last().position, b.vertices.first().position)) }
+        for ((a, b) in bands.zipWithNext()) assertTrue(near(a.vertices.last().position, b.vertices.first().position))
     }
 
     @Test

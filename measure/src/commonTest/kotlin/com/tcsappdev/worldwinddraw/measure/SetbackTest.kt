@@ -106,6 +106,39 @@ class SetbackTest {
     }
 
     @Test
+    fun everyEdgeKeepsItsOwnDistance() {
+        // 100 wide, 60 deep: 5 off the front, 3 off each side, 10 off the back, whichever way round it was drawn
+        val front = plot(39.0, 35.0, 0.0 to 0.0, 100.0 to 0.0, 100.0 to 60.0, 0.0 to 60.0)
+        val distances = doubleArrayOf(5.0, 3.0, 10.0, 3.0)
+        val result = Setback.buildable(front, { _, edge -> distances[edge] }, engine, ::newId)
+        near(94.0 * 45.0, result.area, 3e-4)
+        assertEquals(4, result.rings.single().size)
+        val reversed = front.copy(vertices = front.vertices.reversed())
+        val mirrored = doubleArrayOf(10.0, 3.0, 5.0, 3.0)
+        near(94.0 * 45.0, Setback.buildable(reversed, { _, edge -> mirrored[edge] }, engine, ::newId).area, 3e-4)
+    }
+
+    @Test
+    fun theSameDistanceOnEveryEdgeIsTheEvenSetback() {
+        val plots = listOf(
+            plot(39.0, 35.0, 0.0 to 0.0, 200.0 to 0.0, 0.0 to 100.0),
+            plot(39.0, 35.0, 0.0 to 0.0, 300.0 to 0.0, 300.0 to 100.0, 150.0 to 100.0, 150.0 to 200.0, 0.0 to 200.0),
+            plot(39.0, 35.0, 0.0 to 0.0, 120.0 to -20.0, 200.0 to 60.0, 110.0 to 50.0, 90.0 to 140.0, -10.0 to 90.0),
+            plot(39.0, 35.0, 0.0 to 0.0, 200.0 to 0.0, 200.0 to 200.0, 0.0 to 200.0, holes = listOf(listOf(50.0 to 50.0, 150.0 to 50.0, 150.0 to 150.0, 50.0 to 150.0))),
+        )
+        for (plot in plots) for (d in listOf(0.0, 4.0, 12.0)) {
+            near(Setback.buildable(plot, d, engine, ::newId).area, Setback.buildable(plot, { _, _ -> d }, engine, ::newId).area, 1e-6, "distance $d")
+        }
+    }
+
+    @Test
+    fun aStraightSideWithTwoDistancesHasAStep() {
+        val plot = plot(39.0, 35.0, 0.0 to 0.0, 50.0 to 0.0, 100.0 to 0.0, 100.0 to 60.0, 0.0 to 60.0)
+        val distances = doubleArrayOf(10.0, 5.0, 0.0, 0.0, 0.0)
+        near(6_000.0 - 500.0 - 250.0, Setback.buildable(plot, { _, edge -> distances[edge] }, engine, ::newId).area, 3e-4)
+    }
+
+    @Test
     fun everyCornerOfTheResultIsNewAndNoIdIsUsedTwice() {
         val square = plot(39.0, 35.0, 0.0 to 0.0, 100.0 to 0.0, 100.0 to 100.0, 0.0 to 100.0)
         val ids = Setback.buildable(square, 10.0, engine, ::newId).rings.flatten().map { it.id }
@@ -134,12 +167,19 @@ class SetbackTest {
         assertFailsWith<IllegalArgumentException> { Setback.buildable(square, Double.POSITIVE_INFINITY, engine, ::newId) }
         val bowtie = plot(39.0, 35.0, 0.0 to 0.0, 100.0 to 100.0, 100.0 to 0.0, 0.0 to 100.0)
         assertFailsWith<InvalidShapeException> { Setback.buildable(bowtie, 5.0, engine, ::newId) }
-        val across = DrawnPolygon(
+    }
+
+    @Test
+    fun aPlotAcrossTheAntimeridianIsSetBackLikeTheSamePlotAnywhereElse() {
+        fun plotAt(west: Double, east: Double) = DrawnPolygon(
             EntityId("x"), ShapeStyle.SolidColor(ColorRgba(0, 0, 0)),
-            listOf(GeoPosition(10.0, 179.999), GeoPosition(10.0, -179.999), GeoPosition(10.001, -179.999), GeoPosition(10.001, 179.999))
+            listOf(GeoPosition(10.0, west), GeoPosition(10.0, east), GeoPosition(10.001, east), GeoPosition(10.001, west))
                 .mapIndexed { i, p -> Vertex(VertexId("a$i"), p) },
         )
-        assertFailsWith<IllegalArgumentException> { Setback.buildable(across, 5.0, engine, ::newId) }
+        val across = Setback.buildable(plotAt(179.999, -179.999), 5.0, engine, ::newId)
+        val elsewhere = Setback.buildable(plotAt(-0.001, 0.001), 5.0, engine, ::newId)
+        assertEquals(elsewhere.area, across.area, elsewhere.area * 1e-6)
+        assertTrue(across.rings.single().all { abs(it.position.longitude) > 179.99 }, "it stays at the antimeridian")
     }
 
     @Test

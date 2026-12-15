@@ -1,5 +1,6 @@
 package com.tcsappdev.worldwinddraw.adapter.mapper
 
+import com.tcsappdev.worldwinddraw.adapter.layer.FixedPath
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnPolyline
 import earth.worldwind.geom.AltitudeMode
 import earth.worldwind.shape.Path
@@ -16,7 +17,7 @@ import earth.worldwind.shape.Path
  */
 public fun DrawnPolyline.toWwkPolyline(): Path {
     val inTheAir = vertices.any { it.position.altitude > 0.0 }
-    return Path(densifiedWwkPositions(vertices.map { it.position }, isClosed = false), style.toWwkLineAttributes(lineWidth)).apply {
+    return FixedPath(densifiedWwkPositions(vertices.map { it.position }, isClosed = false), style.toWwkLineAttributes(lineWidth)).apply {
         altitudeMode = if (inTheAir) AltitudeMode.RELATIVE_TO_GROUND else AltitudeMode.CLAMP_TO_GROUND
         isFollowTerrain = !inTheAir
         disableEdgeSubdivision(this)

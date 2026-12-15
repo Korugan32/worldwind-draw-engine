@@ -156,7 +156,7 @@ class DrawOutlineTest {
     @Test
     fun theTrailBandsJoinUpFromTheCooledLine() {
         val pieces = DrawOutline.at(redPolygon, 0.4f, trail).lines().sortedBy { it.id.id }
-        pieces.zipWithNext { before, after -> assertTrue(near(before.vertices.last().position, after.vertices.first().position)) }
+        for ((before, after) in pieces.zipWithNext()) assertTrue(near(before.vertices.last().position, after.vertices.first().position))
     }
 
     @Test

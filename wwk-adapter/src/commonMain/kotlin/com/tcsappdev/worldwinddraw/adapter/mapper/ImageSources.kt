@@ -67,6 +67,12 @@ internal expect fun decodePixels(bytes: ByteArray, maxDimension: Int): PixelImag
 internal expect fun imageSourceFromPixels(image: PixelImage, retainPixels: Boolean = true): ImageSource?
 
 /**
+ * Like [imageSourceFromPixels] for a picture [make] can produce again whenever WWK needs it: where possible its pixels, a few megabytes
+ * of them, are then not kept. `null` if it can't be made.
+ */
+internal expect fun imageSourceFrom(make: () -> PixelImage?): ImageSource?
+
+/**
  * Gets a picture ready to be drawn from its bytes. Needed in the browser only: there a picture can only be decoded asynchronously, so a shape
  * whose look is a picture given as [ImageRef.Bytes] shows its placeholder until this has finished for those bytes; call it (and wait for it)
  * before adding such a shape. On every other platform it does nothing, because the decoding is done when the shape is drawn.

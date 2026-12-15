@@ -8,7 +8,8 @@ import com.tcsappdev.worldwinddraw.core.style.ShapeStyle
  * Like [DrawnPolyline], a marker has no interior — [style] is applied to the marker's
  * icon/dot color (see [com.tcsappdev.worldwinddraw.core.style.ShapeStyle]'s KDoc).
  *
- * @property size the icon's on-screen size in pixels, must be greater than 0. A renderer
+ * @property size the icon's on-screen size, must be greater than 0: in pixels times the renderer's scale (`DrawLayer.pixelScale`,
+ * the screen's density for the same size on every screen). A renderer
  * without a real icon (a plain [com.tcsappdev.worldwinddraw.core.style.ShapeStyle.SolidColor])
  * draws a [size]x[size] square in that color, so this can't default to something
  * imperceptibly small.

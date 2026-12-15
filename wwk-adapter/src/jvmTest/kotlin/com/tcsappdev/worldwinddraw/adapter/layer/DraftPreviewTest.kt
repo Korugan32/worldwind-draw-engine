@@ -89,10 +89,8 @@ class DraftPreviewTest {
         assertEquals(1f, outline.red)
         assertEquals(1f, outline.blue)
         assertEquals(0f, outline.green)
-        // No handle image on the JVM, so a dot is a plain square in the handle's fill colour.
-        val dot = renderables.filterIsInstance<Placemark>().first().attributes.imageColor
-        assertEquals(1f, dot.blue)
-        assertEquals(0f, dot.red)
+        val dot = renderables.filterIsInstance<Placemark>().first()
+        kotlin.test.assertSame(vertexHandleImage(HandleStyle().ringColor, ColorRgba(0, 0, 255)), dot.attributes.imageSource)
     }
 
     @Test

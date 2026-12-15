@@ -6,6 +6,20 @@
 // - Show declarations: true
 
 // Library unique name: <worldwind-draw-engine:wwk-adapter>
+final class com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit : com.tcsappdev.worldwinddraw.core.animation/Animatable { // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit|null[0]
+    constructor <init>(earth.worldwind/WorldWind, kotlin/Double, kotlin/Double, com.tcsappdev.worldwinddraw.core.animation/AnimationSpec = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/Function0<kotlin/Unit> = ...) // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit.<init>|<init>(earth.worldwind.WorldWind;kotlin.Double;kotlin.Double;com.tcsappdev.worldwinddraw.core.animation.AnimationSpec;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final fun onTick(kotlin/Long) // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit.onTick|onTick(kotlin.Long){}[0]
+
+    final object Companion { // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit.Companion|null[0]
+        final const val DEFAULT_DURATION_MS // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit.Companion.DEFAULT_DURATION_MS|{}DEFAULT_DURATION_MS[0]
+            final fun <get-DEFAULT_DURATION_MS>(): kotlin/Long // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit.Companion.DEFAULT_DURATION_MS.<get-DEFAULT_DURATION_MS>|<get-DEFAULT_DURATION_MS>(){}[0]
+
+        final val SMOOTH // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit.Companion.SMOOTH|{}SMOOTH[0]
+            final fun <get-SMOOTH>(): com.tcsappdev.worldwinddraw.core.animation/Easing // com.tcsappdev.worldwinddraw.adapter.camera/CameraOrbit.Companion.SMOOTH.<get-SMOOTH>|<get-SMOOTH>(){}[0]
+    }
+}
+
 final class com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine { // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine|null[0]
     constructor <init>(kotlinx.coroutines/CoroutineScope, com.tcsappdev.worldwinddraw.core.overlay/OverlayEngine? = ..., kotlin/Int = ..., com.tcsappdev.worldwinddraw.core.style/HandleStyle = ..., com.tcsappdev.worldwinddraw.core.style/HighlightStyle = ..., kotlin/Boolean = ...) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.<init>|<init>(kotlinx.coroutines.CoroutineScope;com.tcsappdev.worldwinddraw.core.overlay.OverlayEngine?;kotlin.Int;com.tcsappdev.worldwinddraw.core.style.HandleStyle;com.tcsappdev.worldwinddraw.core.style.HighlightStyle;kotlin.Boolean){}[0]
 
@@ -26,12 +40,14 @@ final class com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine { // 
     final val state // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.state|{}state[0]
         final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<com.tcsappdev.worldwinddraw.core.state/DrawEngineState> // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.state.<get-state>|<get-state>(){}[0]
 
+    final fun addShapes(kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity>, kotlin.collections/Set<com.tcsappdev.worldwinddraw.core.geometry/EntityId> = ...) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.addShapes|addShapes(kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity>;kotlin.collections.Set<com.tcsappdev.worldwinddraw.core.geometry.EntityId>){}[0]
     final fun cancel() // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.cancel|cancel(){}[0]
     final fun cutBy(com.tcsappdev.worldwinddraw.core.geometry/EntityId, kotlin/String = ...) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.cutBy|cutBy(com.tcsappdev.worldwinddraw.core.geometry.EntityId;kotlin.String){}[0]
     final fun deleteSelected() // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.deleteSelected|deleteSelected(){}[0]
     final fun edit(com.tcsappdev.worldwinddraw.core.geometry/EntityId) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.edit|edit(com.tcsappdev.worldwinddraw.core.geometry.EntityId){}[0]
     final fun finishDrawing(com.tcsappdev.worldwinddraw.core.geometry/EntityId = ...): com.tcsappdev.worldwinddraw.core.geometry/EntityId? // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.finishDrawing|finishDrawing(com.tcsappdev.worldwinddraw.core.geometry.EntityId){}[0]
     final fun mergeWith(com.tcsappdev.worldwinddraw.core.geometry/EntityId, kotlin/String = ...) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.mergeWith|mergeWith(com.tcsappdev.worldwinddraw.core.geometry.EntityId;kotlin.String){}[0]
+    final fun onDraftPointTapped(kotlin/Function1<kotlin/Int, kotlin/Unit>) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.onDraftPointTapped|onDraftPointTapped(kotlin.Function1<kotlin.Int,kotlin.Unit>){}[0]
     final fun onRedrawNeeded(kotlin/Function0<kotlin/Unit>) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.onRedrawNeeded|onRedrawNeeded(kotlin.Function0<kotlin.Unit>){}[0]
     final fun play(com.tcsappdev.worldwinddraw.core.animation/Animatable) // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.play|play(com.tcsappdev.worldwinddraw.core.animation.Animatable){}[0]
     final fun redo() // com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine.redo|redo(){}[0]
@@ -45,7 +61,7 @@ final class com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine { // 
 }
 
 final class com.tcsappdev.worldwinddraw.adapter.input/PickInputBridge : earth.worldwind.gesture/SelectDragCallback { // com.tcsappdev.worldwinddraw.adapter.input/PickInputBridge|null[0]
-    constructor <init>(com.tcsappdev.worldwinddraw.core.state/DrawStateMachine) // com.tcsappdev.worldwinddraw.adapter.input/PickInputBridge.<init>|<init>(com.tcsappdev.worldwinddraw.core.state.DrawStateMachine){}[0]
+    constructor <init>(com.tcsappdev.worldwinddraw.core.state/DrawStateMachine, kotlin/Function0<kotlin.collections/List<earth.worldwind.render/Renderable>> = ...) // com.tcsappdev.worldwinddraw.adapter.input/PickInputBridge.<init>|<init>(com.tcsappdev.worldwinddraw.core.state.DrawStateMachine;kotlin.Function0<kotlin.collections.List<earth.worldwind.render.Renderable>>){}[0]
 
     final fun canMoveObjects(kotlin/Any): kotlin/Boolean // com.tcsappdev.worldwinddraw.adapter.input/PickInputBridge.canMoveObjects|canMoveObjects(kotlin.Any){}[0]
     final fun canPickObjects(kotlin/Any): kotlin/Boolean // com.tcsappdev.worldwinddraw.adapter.input/PickInputBridge.canPickObjects|canPickObjects(kotlin.Any){}[0]
@@ -64,6 +80,12 @@ final class com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer : com.tcsappdev.
     final var highlightStyle // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.highlightStyle|{}highlightStyle[0]
         final fun <get-highlightStyle>(): com.tcsappdev.worldwinddraw.core.style/HighlightStyle // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.highlightStyle.<get-highlightStyle>|<get-highlightStyle>(){}[0]
         final fun <set-highlightStyle>(com.tcsappdev.worldwinddraw.core.style/HighlightStyle) // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.highlightStyle.<set-highlightStyle>|<set-highlightStyle>(com.tcsappdev.worldwinddraw.core.style.HighlightStyle){}[0]
+    final var onRenderablesChanged // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.onRenderablesChanged|{}onRenderablesChanged[0]
+        final fun <get-onRenderablesChanged>(): kotlin/Function2<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity>, kotlin.collections/List<earth.worldwind.render/Renderable>, kotlin/Unit>? // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.onRenderablesChanged.<get-onRenderablesChanged>|<get-onRenderablesChanged>(){}[0]
+        final fun <set-onRenderablesChanged>(kotlin/Function2<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity>, kotlin.collections/List<earth.worldwind.render/Renderable>, kotlin/Unit>?) // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.onRenderablesChanged.<set-onRenderablesChanged>|<set-onRenderablesChanged>(kotlin.Function2<kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity>,kotlin.collections.List<earth.worldwind.render.Renderable>,kotlin.Unit>?){}[0]
+    final var pixelScale // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.pixelScale|{}pixelScale[0]
+        final fun <get-pixelScale>(): kotlin/Float // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.pixelScale.<get-pixelScale>|<get-pixelScale>(){}[0]
+        final fun <set-pixelScale>(kotlin/Float) // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.pixelScale.<set-pixelScale>|<set-pixelScale>(kotlin.Float){}[0]
 
     final fun onTick(kotlin/Long) // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.onTick|onTick(kotlin.Long){}[0]
 
@@ -89,6 +111,28 @@ final class com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer : com.tcsappdev.
         final const val VERTEX_ID_KEY // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.Companion.VERTEX_ID_KEY|{}VERTEX_ID_KEY[0]
             final fun <get-VERTEX_ID_KEY>(): kotlin/String // com.tcsappdev.worldwinddraw.adapter.layer/DrawLayer.Companion.VERTEX_ID_KEY.<get-VERTEX_ID_KEY>|<get-VERTEX_ID_KEY>(){}[0]
     }
+}
+
+final class com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle { // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle|null[0]
+    constructor <init>(kotlin/String, kotlin/Float = ..., kotlin/Boolean = ...) // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle.<init>|<init>(kotlin.String;kotlin.Float;kotlin.Boolean){}[0]
+
+    final val always // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle.always|{}always[0]
+        final fun <get-always>(): kotlin/Boolean // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle.always.<get-always>|<get-always>(){}[0]
+    final val opacity // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle.opacity|{}opacity[0]
+        final fun <get-opacity>(): kotlin/Float // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle.opacity.<get-opacity>|<get-opacity>(){}[0]
+    final val text // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle.text|{}text[0]
+        final fun <get-text>(): kotlin/String // com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle.text.<get-text>|<get-text>(){}[0]
+}
+
+final class com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer : earth.worldwind.layer/AbstractLayer { // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer|null[0]
+    constructor <init>(com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine, kotlin/Function1<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity, com.tcsappdev.worldwinddraw.adapter.layer/ShapeTitle?>) // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer.<init>|<init>(com.tcsappdev.worldwinddraw.adapter.engine.WorldWindDrawEngine;kotlin.Function1<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity,com.tcsappdev.worldwinddraw.adapter.layer.ShapeTitle?>){}[0]
+
+    final var minShapeSize // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer.minShapeSize|{}minShapeSize[0]
+        final fun <get-minShapeSize>(): kotlin/Double // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer.minShapeSize.<get-minShapeSize>|<get-minShapeSize>(){}[0]
+        final fun <set-minShapeSize>(kotlin/Double) // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer.minShapeSize.<set-minShapeSize>|<set-minShapeSize>(kotlin.Double){}[0]
+    final var textSize // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer.textSize|{}textSize[0]
+        final fun <get-textSize>(): kotlin/Int // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer.textSize.<get-textSize>|<get-textSize>(){}[0]
+        final fun <set-textSize>(kotlin/Int) // com.tcsappdev.worldwinddraw.adapter.layer/TitleLayer.textSize.<set-textSize>|<set-textSize>(kotlin.Int){}[0]
 }
 
 final fun (com.tcsappdev.worldwinddraw.adapter.engine/WorldWindDrawEngine).com.tcsappdev.worldwinddraw.adapter.engine/attachTo(earth.worldwind/WorldWindow) // com.tcsappdev.worldwinddraw.adapter.engine/attachTo|attachTo@com.tcsappdev.worldwinddraw.adapter.engine.WorldWindDrawEngine(earth.worldwind.WorldWindow){}[0]

@@ -102,6 +102,8 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(libs.kotlin.test)
+                // Only to cut shapes in the tests of MorphOptions.difference.
+                implementation(project(":boolean-ops"))
             }
         }
 

@@ -1,9 +1,11 @@
 package com.tcsappdev.worldwinddraw.adapter.engine
 
+import com.tcsappdev.worldwinddraw.adapter.input.EngineScreen
 import com.tcsappdev.worldwinddraw.adapter.input.PickInputBridge
 import com.tcsappdev.worldwinddraw.adapter.layer.DrawLayer
 import com.tcsappdev.worldwinddraw.core.animation.Animatable
 import com.tcsappdev.worldwinddraw.core.animation.AnimationController
+import com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity
 import com.tcsappdev.worldwinddraw.core.geometry.EntityId
 import com.tcsappdev.worldwinddraw.core.geometry.VertexId
 import com.tcsappdev.worldwinddraw.core.history.HistoryManager
@@ -17,6 +19,7 @@ import com.tcsappdev.worldwinddraw.core.state.DrawableEntityType
 import com.tcsappdev.worldwinddraw.core.style.HandleStyle
 import com.tcsappdev.worldwinddraw.core.style.HighlightStyle
 import com.tcsappdev.worldwinddraw.core.style.ShapeStyle
+import earth.worldwind.WorldWind
 import earth.worldwind.gesture.SelectDragCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -94,8 +97,10 @@ public class WorldWindDrawEngine(
     /** The layer that shows the shapes on the map; `attachTo` adds it to a window. */
     public val layer: DrawLayer = DrawLayer(repository, stateMachine, scope, { requestRedraw() }, handleStyle, highlightStyle, buildOnFirstFrame)
 
+    private val bridge = PickInputBridge(stateMachine) { layer.handleTargets }
+
     /** Where the touches on the map go: taps and drags to select, draw and edit. `attachTo` gives it to the window. */
-    public val input: SelectDragCallback = PickInputBridge(stateMachine)
+    public val input: SelectDragCallback = bridge
 
     private val animation = AnimationController().also { it.register(layer) }
 
@@ -103,7 +108,7 @@ public class WorldWindDrawEngine(
     public val state: StateFlow<DrawEngineState> = stateMachine.state
 
     /** The shapes that exist, as a flow. */
-    public val entities: StateFlow<List<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity>> = repository.entities
+    public val entities: StateFlow<List<DrawableEntity>> = repository.entities
 
     /** Whether there is a step to undo. */
     public val canUndo: StateFlow<Boolean> = history.canUndo
@@ -117,6 +122,20 @@ public class WorldWindDrawEngine(
      */
     public fun onRedrawNeeded(request: () -> Unit) {
         requestRedraw = request
+    }
+
+    /**
+     * Calls [listener] with the index of a point of the shape being drawn when the person taps on that point (it adds no point there).
+     * What it is for is the host's: it may mark the point, then delete it ([DrawEvent.DeleteDraftPoint]) or move it ([DrawEvent.MoveDraftPoint]).
+     */
+    public fun onDraftPointTapped(listener: (index: Int) -> Unit) {
+        bridge.onDraftPointTapped = listener
+    }
+
+    // attachTo: the map's screen (which handle a touch is on) and the window's touch callback (which may wrap input).
+    internal fun attachScreen(engine: WorldWind, windowInput: () -> SelectDragCallback?) {
+        bridge.screen = EngineScreen(engine)
+        bridge.windowInput = windowInput
     }
 
     /** Advances what moves by [deltaMs] milliseconds: call it once per frame. The engine has no clock of its own. */
@@ -169,6 +188,9 @@ public class WorldWindDrawEngine(
 
     /** Deletes the selected shape (or the one being edited); it can be undone. */
     public fun deleteSelected(): Unit = send(DrawEvent.DeleteSelected)
+
+    /** Puts [shapes] on the map in place of the shapes [replacing] (none by default), as one step that can be undone. */
+    public fun addShapes(shapes: List<DrawableEntity>, replacing: Set<EntityId> = emptySet()): Unit = send(DrawEvent.AddShapes(shapes, replacing))
 
     /** Merges the selected polygon with the polygon [otherId]; needs an `overlay`. New ids are made from [idPrefix]. */
     public fun mergeWith(otherId: EntityId, idPrefix: String = Random.nextLong().toString()): Unit = send(DrawEvent.MergeWith(otherId, idPrefix))

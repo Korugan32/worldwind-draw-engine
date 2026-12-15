@@ -1,6 +1,7 @@
 package com.tcsappdev.worldwinddraw.booleanops
 
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon
+import com.tcsappdev.worldwinddraw.core.geometry.Antimeridian
 import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
 import com.tcsappdev.worldwinddraw.core.geometry.LocalFrame
 import com.tcsappdev.worldwinddraw.core.geometry.Plane
@@ -22,6 +23,7 @@ import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 import org.locationtech.jts.operation.valid.IsValidOp
 
 // The bridge to JTS: a DrawnPolygon to a JTS geometry (x = longitude, y = latitude), the overlay, and the result back to rings with vertex ids.
+// Shapes across the antimeridian are turned about the axis first, until they aren't cut (see Antimeridian), and the result turned back.
 
 internal object JtsOverlay {
     enum class Operation(val code: Int) {
@@ -34,14 +36,15 @@ internal object JtsOverlay {
 
     fun run(operation: Operation, a: DrawnPolygon, b: DrawnPolygon, gridSize: Double, newVertexId: () -> VertexId): List<List<Vertex>> {
         require(gridSize >= 0.0 && gridSize.isFinite()) { "gridSize must be 0 or more, was $gridSize" }
-        val first = geometryOf(a)
-        val second = geometryOf(b)
+        val turn = Antimeridian.center(positionsOf(a) + positionsOf(b))
+        val first = geometryOf(a, turn)
+        val second = geometryOf(b, turn)
         val result = if (gridSize == 0.0) {
             OverlayNGRobust.overlay(first, second, operation.code)
         } else {
             OverlayNG.overlay(first, second, operation.code, PrecisionModel(1.0 / gridSize))
         }
-        return ringsOf(result, listOf(a, b), gridSize, newVertexId)
+        return ringsOf(result, listOf(a, b), gridSize, turn, newVertexId)
     }
 
     /**
@@ -49,15 +52,41 @@ internal object JtsOverlay {
      * distance in every direction, which longitude and latitude do not give), with mitred corners.
      */
     fun inset(polygon: DrawnPolygon, distanceMeters: Double, newVertexId: () -> VertexId): List<List<Vertex>> {
-        require(distanceMeters.isFinite() && distanceMeters >= 0.0) { "the distance has to be 0 or more, was $distanceMeters" }
-        require(polygon.rings.none { ring -> ring.indices.any { i -> kotlin.math.abs(ring[i].position.longitude - ring[(i + 1) % ring.size].position.longitude) > 180.0 } }) {
-            "a plot that crosses the antimeridian (longitude 180) cannot be set back"
+        requireDistance(distanceMeters)
+        return insetFlat(polygon, newVertexId) { flat, _ ->
+            BufferOp.bufferOp(flat, -distanceMeters, BufferParameters(QUADRANT_SEGMENTS, BufferParameters.CAP_FLAT, BufferParameters.JOIN_MITRE, MITRE_LIMIT))
         }
-        geometryOf(polygon) // the shape has to be valid (as the overlays ask)
-        val positions = polygon.rings.flatten().map { it.position }
-        val frame = LocalFrame(GeoPosition(positions.sumOf { it.latitude } / positions.size, positions.sumOf { it.longitude } / positions.size))
+    }
+
+    /**
+     * [polygon] with a strip along each edge taken off its inside, each as wide as [distanceMeters] says. An even buffer cannot do this, so the
+     * strips are made one by one (see [EdgeStrips]) and cut off together.
+     */
+    fun inset(polygon: DrawnPolygon, distanceMeters: (ring: Int, edge: Int) -> Double, newVertexId: () -> VertexId): List<List<Vertex>> {
+        val distances = polygon.rings.mapIndexed { ring, vertices -> DoubleArray(vertices.size) { edge -> distanceMeters(ring, edge).also(::requireDistance) } }
+        return insetFlat(polygon, newVertexId) { flat, frame ->
+            val rings = polygon.rings.map { ring -> ring.map { frame.toPlane(it.position) } }
+            val strips = EdgeStrips.of(rings, distances).map { corners ->
+                val coordinates = corners.map { Coordinate(it.x, it.y) }
+                factory.createPolygon((coordinates + coordinates.first().copy()).toTypedArray())
+            }
+            if (strips.isEmpty()) flat else OverlayNGRobust.overlay(flat, OverlayNGRobust.union(strips), OverlayNG.DIFFERENCE)
+        }
+    }
+
+    private fun requireDistance(distanceMeters: Double) =
+        require(distanceMeters.isFinite() && distanceMeters >= 0.0) { "the distance has to be 0 or more, was $distanceMeters" }
+
+    private fun insetFlat(polygon: DrawnPolygon, newVertexId: () -> VertexId, inset: (Geometry, LocalFrame) -> Geometry): List<List<Vertex>> {
+        val turn = Antimeridian.center(positionsOf(polygon))
+        geometryOf(polygon, turn) // the shape has to be valid (as the overlays ask)
+        // The frame's middle is worked out turned, so that a plot across the antimeridian has it among its points (LocalFrame itself goes the
+        // short way round).
+        val positions = Antimeridian.shifted(positionsOf(polygon), turn).flatten()
+        val middle = Antimeridian.unshifted(positions.sumOf { it.longitude } / positions.size, turn)
+        val frame = LocalFrame(GeoPosition(positions.sumOf { it.latitude } / positions.size, middle))
         val flat = build(polygon) { frame.toPlane(it).let { p -> Coordinate(p.x, p.y) } }
-        val inner = BufferOp.bufferOp(flat, -distanceMeters, BufferParameters(QUADRANT_SEGMENTS, BufferParameters.CAP_FLAT, BufferParameters.JOIN_MITRE, MITRE_LIMIT))
+        val inner = inset(flat, frame)
 
         val polygons = ArrayList<Polygon>()
         collectPolygons(inner, polygons)
@@ -85,7 +114,7 @@ internal object JtsOverlay {
 
     fun invalidReason(polygon: DrawnPolygon): String? {
         val geometry = try {
-            build(polygon)
+            build(polygon, turned(Antimeridian.center(positionsOf(polygon))))
         } catch (e: IllegalArgumentException) {
             return e.message ?: "not a polygon"
         }
@@ -94,9 +123,14 @@ internal object JtsOverlay {
 
     // ---- DrawnPolygon -> JTS ----
 
-    private fun geometryOf(polygon: DrawnPolygon): Geometry {
+    private fun positionsOf(polygon: DrawnPolygon): List<List<GeoPosition>> = polygon.rings.map { ring -> ring.map { it.position } }
+
+    // A position as a JTS coordinate, on the globe turned by [turn] degrees westward.
+    private fun turned(turn: Double): (GeoPosition) -> Coordinate = { Coordinate(Antimeridian.wrap(it.longitude - turn), it.latitude) }
+
+    private fun geometryOf(polygon: DrawnPolygon, turn: Double): Geometry {
         val geometry = try {
-            build(polygon)
+            build(polygon, turned(turn))
         } catch (e: IllegalArgumentException) {
             throw InvalidShapeException("shape \"${polygon.id.id}\" is not a valid polygon: ${e.message}", e)
         }
@@ -105,7 +139,7 @@ internal object JtsOverlay {
     }
 
     // The rings of a DrawnPolygon are parts and holes together (even-odd); PolygonParts tells which is which: a part is an outline with its holes.
-    private fun build(polygon: DrawnPolygon, coordinate: (GeoPosition) -> Coordinate = { Coordinate(it.longitude, it.latitude) }): Geometry {
+    private fun build(polygon: DrawnPolygon, coordinate: (GeoPosition) -> Coordinate): Geometry {
         val parts = PolygonParts.split(polygon.rings.map { ring -> ring.map { it.position } })
         val polygons = parts.map { part ->
             val shell = ringOf(part.first(), coordinate)
@@ -123,7 +157,7 @@ internal object JtsOverlay {
 
     // ---- JTS -> rings ----
 
-    private fun ringsOf(result: Geometry, inputs: List<DrawnPolygon>, gridSize: Double, newVertexId: () -> VertexId): List<List<Vertex>> {
+    private fun ringsOf(result: Geometry, inputs: List<DrawnPolygon>, gridSize: Double, turn: Double, newVertexId: () -> VertexId): List<List<Vertex>> {
         val polygons = ArrayList<Polygon>()
         collectPolygons(result, polygons)
         if (polygons.isEmpty()) return emptyList()
@@ -135,7 +169,8 @@ internal object JtsOverlay {
             if (precision == null) longitude to latitude else precision.makePrecise(longitude) to precision.makePrecise(latitude)
         val known = HashMap<Pair<Double, Double>, Vertex>()
         for (input in inputs) for (ring in input.rings) for (vertex in ring) {
-            known.getOrPut(key(vertex.position.longitude, vertex.position.latitude)) { vertex }
+            val at = key(Antimeridian.wrap(vertex.position.longitude - turn), vertex.position.latitude)
+            if (at !in known) known[at] = vertex
         }
         val used = HashSet<String>()
         inputs.forEach { input -> input.rings.forEach { ring -> ring.forEach { used += it.id.id } } }
@@ -152,7 +187,7 @@ internal object JtsOverlay {
             val original = known[coordinate.x to coordinate.y]
             // A kept vertex is the original (id, metadata and exact position), unless its id was already given out in this result.
             if (original != null && taken.add(original.id.id)) return original
-            return Vertex(fresh(), GeoPosition(latitude = coordinate.y, longitude = coordinate.x))
+            return Vertex(fresh(), GeoPosition(latitude = coordinate.y, longitude = Antimeridian.unshifted(coordinate.x, turn)))
         }
 
         val rings = ArrayList<List<Vertex>>()

@@ -4,7 +4,7 @@ Draw, edit and animate shapes on a 3D globe, on Android, iOS and the web, from o
 
 It is a drawing layer for [WorldWind Kotlin](https://github.com/WorldWindEarth/WorldWindKotlin): a person taps the globe to draw polygons, lines and markers, drags their corners, merges and cuts them, undoes what they did, and the host app gets the shapes back as plain data (or as GeoJSON / KML). On top of that there are animation effects: a polygon outline drawn by a glowing pen, a plane flying a route, one drawing morphing into another.
 
-> **Status: 0.2.0, on Maven Central.** The API is closed and checked on every build (see [Contributing](CONTRIBUTING.md)), but it has had little real-world use and has not been tried on a physical iPhone (see [Known limits](#known-limits)). Expect changes before 1.0: until then a minor version may change the API.
+> **Status: 0.3.0, on Maven Central.** The API is closed and checked on every build (see [Contributing](CONTRIBUTING.md)), but it has had little real-world use and its speed on a physical iPhone has not been measured (see [Known limits](#known-limits)). Expect changes before 1.0: until then a minor version may change the API.
 
 ## What you get
 
@@ -28,16 +28,18 @@ It is a drawing layer for [WorldWind Kotlin](https://github.com/WorldWindEarth/W
 | `boolean-ops` | Merging and cutting polygons. | `core`, [kts-core](https://github.com/mipastgt/kts) |
 | `morph` | Snapshots, transitions and the effects. | `core` |
 | `measure` | Lengths, areas and units on the WGS84 ellipsoid; dividing a plot into shares; setbacks; taks and emsal. | `core` |
+| `timeline` | Steps that play in order or together, and a player for them; camera flights (van Wijk and Nuij's smooth zoom and pan). | `core` |
 
-Artifacts (group `io.github.korugan32`, from Maven Central): `worldwind-draw-core`, `worldwind-draw-adapter`, `worldwind-draw-serialization`, `worldwind-draw-boolean-ops`, `worldwind-draw-morph`, `worldwind-draw-measure`.
+Artifacts (group `io.github.korugan32`, from Maven Central): `worldwind-draw-core`, `worldwind-draw-adapter`, `worldwind-draw-serialization`, `worldwind-draw-boolean-ops`, `worldwind-draw-morph`, `worldwind-draw-measure`, `worldwind-draw-timeline`.
 
 ```kotlin
 dependencies {
-    implementation("io.github.korugan32:worldwind-draw-adapter:0.2.0")
-    implementation("io.github.korugan32:worldwind-draw-boolean-ops:0.2.0")   // only to merge and cut polygons
-    implementation("io.github.korugan32:worldwind-draw-serialization:0.2.0") // only for GeoJSON / KML / JSON
-    implementation("io.github.korugan32:worldwind-draw-morph:0.2.0")         // only for morphing and effects
-    implementation("io.github.korugan32:worldwind-draw-measure:0.2.0")       // only for lengths, areas, dividing land, setbacks
+    implementation("io.github.korugan32:worldwind-draw-adapter:0.3.0")
+    implementation("io.github.korugan32:worldwind-draw-boolean-ops:0.3.0")   // only to merge and cut polygons
+    implementation("io.github.korugan32:worldwind-draw-serialization:0.3.0") // only for GeoJSON / KML / JSON
+    implementation("io.github.korugan32:worldwind-draw-morph:0.3.0")         // only for morphing and effects
+    implementation("io.github.korugan32:worldwind-draw-measure:0.3.0")       // only for lengths, areas, dividing land, setbacks
+    implementation("io.github.korugan32:worldwind-draw-timeline:0.3.0")      // only for step timelines and camera flights
 }
 ```
 
@@ -122,9 +124,8 @@ Built with Kotlin 2.4, WorldWind Kotlin 2.1.1 and Compose Multiplatform 1.12 (th
 
 ## Known limits
 
-- **iOS has only been tried on the Simulator.** There WorldWind's OpenGL ES runs on the CPU, so it is slow (about 2 fps while a shape is selected) and the atmosphere layer draws black triangles; that is the Simulator, not the library, but how it behaves on a real iPhone is **not measured yet**.
+- **iOS speed is not measured.** It runs on a physical iPhone (drawing, touch and zoom were tried on an iPhone 15), but frame times were not measured there. On the Simulator WorldWind's OpenGL ES runs on the CPU, so it is slow and the atmosphere layer draws black triangles; that is the Simulator, not the library.
 - **Image fills are missing on the `js` target.**
-- On iOS and the web the edit handles are plain squares (Android has proper handle images).
 - **`attachTo(window)` is a function of each platform**, because WorldWind's `WorldWindow` is a different class on each platform. In shared Compose code the IDE may show it red; the Gradle build is fine.
 - An altitude above 0 on a line or a marker means that many metres **above the ground** (this is how a flying route arches); at 0 they lie on the ground.
 - **On the web** the WorldWind data files must be served at the root of the site, and Safari and Firefox need a small workaround for `navigator.deviceMemory`: both are done in [the demo's `index.html`](demo-multiplatform/src/webMain/resources/index.html) and its `build.gradle.kts`.

@@ -20,7 +20,7 @@ internal class ChangeStyleCommand(
     override fun undo() = changeStyleTo(oldStyle)
 
     private fun changeStyleTo(style: ShapeStyle) {
-        val entity = repository.entities.value.first { it.id == entityId }
+        val entity = repository.entities.value.firstOrNull { it.id == entityId } ?: return
         val updatedEntity = when (entity) {
             is DrawnPolygon -> entity.copy(style = style)
             is DrawnPolyline -> entity.copy(style = style)

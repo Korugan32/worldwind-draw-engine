@@ -15,6 +15,11 @@ package com.tcsappdev.worldwinddraw.core.style
  * drawn (measured: ~12px around the dot's centre), so each handle gets a transparent square this
  * wide to be grabbed by. A handle is never grabbed by less than its own visible diameter.
  *
+ * [tapSlack] is how far (screen pixels) outside its visible dot a tap still counts as a tap on a handle. The grab area is much
+ * wider, for dragging; a tap inside it but farther than this from the dot is a tap on the map under the finger (seen from far
+ * away the points get close and the space between them would otherwise all belong to some point). A drag takes the handle
+ * nearest to the finger, wherever in the grab area it starts.
+ *
  * Keep [midpointDiameter] a bit smaller than [vertexDiameter]: a midpoint handle sits on the
  * shape's edge and its "+" is easy to confuse with a real vertex if the two look alike.
  *
@@ -38,11 +43,13 @@ public data class HandleStyle(
     val selectedFillColor: ColorRgba = ColorRgba(red = 255, green = 149, blue = 0),
     /** How many of a shape's vertices get a handle; see [HandleDetail]. */
     val detail: HandleDetail = HandleDetail.Adaptive,
+    val tapSlack: Float = 12f,
 ) {
     init {
         require(vertexDiameter > 0f) { "vertexDiameter must be positive, was $vertexDiameter" }
         require(midpointDiameter > 0f) { "midpointDiameter must be positive, was $midpointDiameter" }
         require(touchTargetDiameter > 0f) { "touchTargetDiameter must be positive, was $touchTargetDiameter" }
+        require(tapSlack >= 0f) { "tapSlack must not be negative, was $tapSlack" }
     }
 
     /** The side of the grab area for a handle drawn [visibleDiameter] wide: [touchTargetDiameter], but never smaller than the handle itself. */

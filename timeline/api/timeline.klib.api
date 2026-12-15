@@ -1,0 +1,115 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <worldwind-draw-engine:timeline>
+final enum class com.tcsappdev.worldwinddraw.timeline/CameraMove : kotlin/Enum<com.tcsappdev.worldwinddraw.timeline/CameraMove> { // com.tcsappdev.worldwinddraw.timeline/CameraMove|null[0]
+    enum entry Fly // com.tcsappdev.worldwinddraw.timeline/CameraMove.Fly|null[0]
+    enum entry Follow // com.tcsappdev.worldwinddraw.timeline/CameraMove.Follow|null[0]
+    enum entry FromSpace // com.tcsappdev.worldwinddraw.timeline/CameraMove.FromSpace|null[0]
+    enum entry Orbit // com.tcsappdev.worldwinddraw.timeline/CameraMove.Orbit|null[0]
+
+    final val entries // com.tcsappdev.worldwinddraw.timeline/CameraMove.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.tcsappdev.worldwinddraw.timeline/CameraMove> // com.tcsappdev.worldwinddraw.timeline/CameraMove.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.tcsappdev.worldwinddraw.timeline/CameraMove // com.tcsappdev.worldwinddraw.timeline/CameraMove.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.tcsappdev.worldwinddraw.timeline/CameraMove> // com.tcsappdev.worldwinddraw.timeline/CameraMove.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // com.tcsappdev.worldwinddraw.timeline/CameraMove.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.tcsappdev.worldwinddraw.timeline/CameraMove> // com.tcsappdev.worldwinddraw.timeline/CameraMove.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // com.tcsappdev.worldwinddraw.timeline/CameraMove.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+abstract interface com.tcsappdev.worldwinddraw.timeline/FlightCamera { // com.tcsappdev.worldwinddraw.timeline/FlightCamera|null[0]
+    abstract fun current(): com.tcsappdev.worldwinddraw.timeline/CameraView? // com.tcsappdev.worldwinddraw.timeline/FlightCamera.current|current(){}[0]
+    abstract fun set(com.tcsappdev.worldwinddraw.timeline/CameraView) // com.tcsappdev.worldwinddraw.timeline/FlightCamera.set|set(com.tcsappdev.worldwinddraw.timeline.CameraView){}[0]
+}
+
+abstract interface com.tcsappdev.worldwinddraw.timeline/TimelineStep { // com.tcsappdev.worldwinddraw.timeline/TimelineStep|null[0]
+    abstract val durationMs // com.tcsappdev.worldwinddraw.timeline/TimelineStep.durationMs|{}durationMs[0]
+        abstract fun <get-durationMs>(): kotlin/Long // com.tcsappdev.worldwinddraw.timeline/TimelineStep.durationMs.<get-durationMs>|<get-durationMs>(){}[0]
+    abstract val holdMs // com.tcsappdev.worldwinddraw.timeline/TimelineStep.holdMs|{}holdMs[0]
+        abstract fun <get-holdMs>(): kotlin/Long // com.tcsappdev.worldwinddraw.timeline/TimelineStep.holdMs.<get-holdMs>|<get-holdMs>(){}[0]
+    abstract val together // com.tcsappdev.worldwinddraw.timeline/TimelineStep.together|{}together[0]
+        abstract fun <get-together>(): kotlin/Boolean // com.tcsappdev.worldwinddraw.timeline/TimelineStep.together.<get-together>|<get-together>(){}[0]
+}
+
+final class com.tcsappdev.worldwinddraw.timeline/CameraFlight : com.tcsappdev.worldwinddraw.core.animation/Animatable { // com.tcsappdev.worldwinddraw.timeline/CameraFlight|null[0]
+    constructor <init>(com.tcsappdev.worldwinddraw.timeline/FlightCamera, com.tcsappdev.worldwinddraw.timeline/CameraView, com.tcsappdev.worldwinddraw.core.animation/AnimationSpec, kotlin/Function0<kotlin/Unit> = ...) // com.tcsappdev.worldwinddraw.timeline/CameraFlight.<init>|<init>(com.tcsappdev.worldwinddraw.timeline.FlightCamera;com.tcsappdev.worldwinddraw.timeline.CameraView;com.tcsappdev.worldwinddraw.core.animation.AnimationSpec;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final fun onTick(kotlin/Long) // com.tcsappdev.worldwinddraw.timeline/CameraFlight.onTick|onTick(kotlin.Long){}[0]
+}
+
+final class com.tcsappdev.worldwinddraw.timeline/CameraView { // com.tcsappdev.worldwinddraw.timeline/CameraView|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double = ..., kotlin/Double = ...) // com.tcsappdev.worldwinddraw.timeline/CameraView.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+
+    final val altitude // com.tcsappdev.worldwinddraw.timeline/CameraView.altitude|{}altitude[0]
+        final fun <get-altitude>(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.altitude.<get-altitude>|<get-altitude>(){}[0]
+    final val heading // com.tcsappdev.worldwinddraw.timeline/CameraView.heading|{}heading[0]
+        final fun <get-heading>(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.heading.<get-heading>|<get-heading>(){}[0]
+    final val latitude // com.tcsappdev.worldwinddraw.timeline/CameraView.latitude|{}latitude[0]
+        final fun <get-latitude>(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.latitude.<get-latitude>|<get-latitude>(){}[0]
+    final val longitude // com.tcsappdev.worldwinddraw.timeline/CameraView.longitude|{}longitude[0]
+        final fun <get-longitude>(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.longitude.<get-longitude>|<get-longitude>(){}[0]
+    final val tilt // com.tcsappdev.worldwinddraw.timeline/CameraView.tilt|{}tilt[0]
+        final fun <get-tilt>(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.tilt.<get-tilt>|<get-tilt>(){}[0]
+
+    final fun component1(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.component3|component3(){}[0]
+    final fun component4(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.component4|component4(){}[0]
+    final fun component5(): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/CameraView.component5|component5(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...): com.tcsappdev.worldwinddraw.timeline/CameraView // com.tcsappdev.worldwinddraw.timeline/CameraView.copy|copy(kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.timeline/CameraView.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.timeline/CameraView.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.timeline/CameraView.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.tcsappdev.worldwinddraw.timeline/CameraView> { // com.tcsappdev.worldwinddraw.timeline/CameraView.$serializer|null[0]
+        final val descriptor // com.tcsappdev.worldwinddraw.timeline/CameraView.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.tcsappdev.worldwinddraw.timeline/CameraView.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.tcsappdev.worldwinddraw.timeline/CameraView.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.tcsappdev.worldwinddraw.timeline/CameraView // com.tcsappdev.worldwinddraw.timeline/CameraView.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.tcsappdev.worldwinddraw.timeline/CameraView) // com.tcsappdev.worldwinddraw.timeline/CameraView.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.tcsappdev.worldwinddraw.timeline.CameraView){}[0]
+    }
+
+    final object Companion { // com.tcsappdev.worldwinddraw.timeline/CameraView.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.tcsappdev.worldwinddraw.timeline/CameraView> // com.tcsappdev.worldwinddraw.timeline/CameraView.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.tcsappdev.worldwinddraw.timeline/Schedule { // com.tcsappdev.worldwinddraw.timeline/Schedule|null[0]
+    constructor <init>(kotlin.collections/List<com.tcsappdev.worldwinddraw.timeline/Schedule.Span>) // com.tcsappdev.worldwinddraw.timeline/Schedule.<init>|<init>(kotlin.collections.List<com.tcsappdev.worldwinddraw.timeline.Schedule.Span>){}[0]
+
+    final val groups // com.tcsappdev.worldwinddraw.timeline/Schedule.groups|{}groups[0]
+        final fun <get-groups>(): kotlin.collections/List<com.tcsappdev.worldwinddraw.timeline/Schedule.Span> // com.tcsappdev.worldwinddraw.timeline/Schedule.groups.<get-groups>|<get-groups>(){}[0]
+    final val totalMs // com.tcsappdev.worldwinddraw.timeline/Schedule.totalMs|{}totalMs[0]
+        final fun <get-totalMs>(): kotlin/Long // com.tcsappdev.worldwinddraw.timeline/Schedule.totalMs.<get-totalMs>|<get-totalMs>(){}[0]
+
+    final fun groupAt(kotlin/Long): kotlin/Int // com.tcsappdev.worldwinddraw.timeline/Schedule.groupAt|groupAt(kotlin.Long){}[0]
+    final fun player(kotlin/Long, kotlin/Long, kotlin/Boolean = ..., kotlin/Long = ..., kotlin/Function2<kotlin/Long, kotlin/Boolean, kotlin/Unit>, kotlin/Function1<kotlin/Int, kotlin/Unit> = ..., kotlin/Function0<kotlin/Unit> = ...): com.tcsappdev.worldwinddraw.core.animation/Animatable // com.tcsappdev.worldwinddraw.timeline/Schedule.player|player(kotlin.Long;kotlin.Long;kotlin.Boolean;kotlin.Long;kotlin.Function2<kotlin.Long,kotlin.Boolean,kotlin.Unit>;kotlin.Function1<kotlin.Int,kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final class Span { // com.tcsappdev.worldwinddraw.timeline/Schedule.Span|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/Int>, kotlin/Long, kotlin/Long) // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.<init>|<init>(kotlin.collections.List<kotlin.Int>;kotlin.Long;kotlin.Long){}[0]
+
+        final val endMs // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.endMs|{}endMs[0]
+            final fun <get-endMs>(): kotlin/Long // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.endMs.<get-endMs>|<get-endMs>(){}[0]
+        final val lengthMs // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.lengthMs|{}lengthMs[0]
+            final fun <get-lengthMs>(): kotlin/Long // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.lengthMs.<get-lengthMs>|<get-lengthMs>(){}[0]
+        final val startMs // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.startMs|{}startMs[0]
+            final fun <get-startMs>(): kotlin/Long // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.startMs.<get-startMs>|<get-startMs>(){}[0]
+        final val steps // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.steps|{}steps[0]
+            final fun <get-steps>(): kotlin.collections/List<kotlin/Int> // com.tcsappdev.worldwinddraw.timeline/Schedule.Span.steps.<get-steps>|<get-steps>(){}[0]
+    }
+}
+
+final fun <#A: com.tcsappdev.worldwinddraw.timeline/TimelineStep> (kotlin.collections/List<#A>).com.tcsappdev.worldwinddraw.timeline/canJoin(kotlin/Int, kotlin/Function2<#A, #A, kotlin/Boolean> = ...): kotlin/Boolean // com.tcsappdev.worldwinddraw.timeline/canJoin|canJoin@kotlin.collections.List<0:0>(kotlin.Int;kotlin.Function2<0:0,0:0,kotlin.Boolean>){0§<com.tcsappdev.worldwinddraw.timeline.TimelineStep>}[0]
+final fun <#A: com.tcsappdev.worldwinddraw.timeline/TimelineStep> (kotlin.collections/List<#A>).com.tcsappdev.worldwinddraw.timeline/groups(kotlin/Function2<#A, #A, kotlin/Boolean> = ...): kotlin.collections/List<kotlin.collections/List<kotlin/Int>> // com.tcsappdev.worldwinddraw.timeline/groups|groups@kotlin.collections.List<0:0>(kotlin.Function2<0:0,0:0,kotlin.Boolean>){0§<com.tcsappdev.worldwinddraw.timeline.TimelineStep>}[0]
+final fun <#A: com.tcsappdev.worldwinddraw.timeline/TimelineStep> (kotlin.collections/List<#A>).com.tcsappdev.worldwinddraw.timeline/schedule(kotlin/Function2<#A, #A, kotlin/Boolean> = ...): com.tcsappdev.worldwinddraw.timeline/Schedule // com.tcsappdev.worldwinddraw.timeline/schedule|schedule@kotlin.collections.List<0:0>(kotlin.Function2<0:0,0:0,kotlin.Boolean>){0§<com.tcsappdev.worldwinddraw.timeline.TimelineStep>}[0]
+final fun com.tcsappdev.worldwinddraw.timeline/cameraMove(com.tcsappdev.worldwinddraw.timeline/CameraView, com.tcsappdev.worldwinddraw.timeline/CameraView, com.tcsappdev.worldwinddraw.timeline/CameraMove, kotlin/Float, kotlin/Pair<kotlin/Double, kotlin/Double>? = ...): com.tcsappdev.worldwinddraw.timeline/CameraView // com.tcsappdev.worldwinddraw.timeline/cameraMove|cameraMove(com.tcsappdev.worldwinddraw.timeline.CameraView;com.tcsappdev.worldwinddraw.timeline.CameraView;com.tcsappdev.worldwinddraw.timeline.CameraMove;kotlin.Float;kotlin.Pair<kotlin.Double,kotlin.Double>?){}[0]
+final fun com.tcsappdev.worldwinddraw.timeline/flight(com.tcsappdev.worldwinddraw.timeline/CameraView, com.tcsappdev.worldwinddraw.timeline/CameraView, kotlin/Float): com.tcsappdev.worldwinddraw.timeline/CameraView // com.tcsappdev.worldwinddraw.timeline/flight|flight(com.tcsappdev.worldwinddraw.timeline.CameraView;com.tcsappdev.worldwinddraw.timeline.CameraView;kotlin.Float){}[0]
+final fun com.tcsappdev.worldwinddraw.timeline/groundDistance(com.tcsappdev.worldwinddraw.timeline/CameraView, com.tcsappdev.worldwinddraw.timeline/CameraView): kotlin/Double // com.tcsappdev.worldwinddraw.timeline/groundDistance|groundDistance(com.tcsappdev.worldwinddraw.timeline.CameraView;com.tcsappdev.worldwinddraw.timeline.CameraView){}[0]

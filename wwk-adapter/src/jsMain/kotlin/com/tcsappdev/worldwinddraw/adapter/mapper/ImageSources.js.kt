@@ -12,3 +12,5 @@ internal actual fun decodePixels(bytes: ByteArray, maxDimension: Int): PixelImag
 internal actual fun imageSourceFromPixels(image: PixelImage, retainPixels: Boolean): ImageSource? = null
 
 internal actual suspend fun preloadImageBytes(bytes: ByteArray) {}
+
+internal actual fun imageSourceFrom(make: () -> PixelImage?): ImageSource? = make()?.let { imageSourceFromPixels(it, retainPixels = true) }

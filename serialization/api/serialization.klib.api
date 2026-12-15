@@ -36,7 +36,17 @@ final object com.tcsappdev.worldwinddraw.serialization/GeoJson { // com.tcsappde
     final fun encode(kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity>, kotlin/Boolean = ...): kotlin/String // com.tcsappdev.worldwinddraw.serialization/GeoJson.encode|encode(kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity>;kotlin.Boolean){}[0]
 }
 
+final object com.tcsappdev.worldwinddraw.serialization/Gpx { // com.tcsappdev.worldwinddraw.serialization/Gpx|null[0]
+    final fun decode(kotlin/String, kotlin/Double = ...): com.tcsappdev.worldwinddraw.serialization/ImportResult // com.tcsappdev.worldwinddraw.serialization/Gpx.decode|decode(kotlin.String;kotlin.Double){}[0]
+}
+
 final object com.tcsappdev.worldwinddraw.serialization/Kml { // com.tcsappdev.worldwinddraw.serialization/Kml|null[0]
     final fun decode(kotlin/String): com.tcsappdev.worldwinddraw.serialization/ImportResult // com.tcsappdev.worldwinddraw.serialization/Kml.decode|decode(kotlin.String){}[0]
     final fun encode(kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity>, kotlin/Boolean = ...): kotlin/String // com.tcsappdev.worldwinddraw.serialization/Kml.encode|encode(kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity>;kotlin.Boolean){}[0]
+}
+
+final object com.tcsappdev.worldwinddraw.serialization/Kmz { // com.tcsappdev.worldwinddraw.serialization/Kmz|null[0]
+    final fun decode(kotlin/ByteArray): com.tcsappdev.worldwinddraw.serialization/ImportResult // com.tcsappdev.worldwinddraw.serialization/Kmz.decode|decode(kotlin.ByteArray){}[0]
+    final fun isKmz(kotlin/ByteArray): kotlin/Boolean // com.tcsappdev.worldwinddraw.serialization/Kmz.isKmz|isKmz(kotlin.ByteArray){}[0]
+    final fun kml(kotlin/ByteArray): kotlin/String? // com.tcsappdev.worldwinddraw.serialization/Kmz.kml|kml(kotlin.ByteArray){}[0]
 }

@@ -122,6 +122,7 @@ abstract interface com.tcsappdev.worldwinddraw.core.animation/Animatable { // co
 
 abstract interface com.tcsappdev.worldwinddraw.core.overlay/InsetEngine { // com.tcsappdev.worldwinddraw.core.overlay/InsetEngine|null[0]
     abstract fun inset(com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, kotlin/Double, kotlin/Function0<com.tcsappdev.worldwinddraw.core.geometry/VertexId>): kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/Vertex>> // com.tcsappdev.worldwinddraw.core.overlay/InsetEngine.inset|inset(com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon;kotlin.Double;kotlin.Function0<com.tcsappdev.worldwinddraw.core.geometry.VertexId>){}[0]
+    open fun inset(com.tcsappdev.worldwinddraw.core.geometry/DrawnPolygon, kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Double>, kotlin/Function0<com.tcsappdev.worldwinddraw.core.geometry/VertexId>): kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/Vertex>> // com.tcsappdev.worldwinddraw.core.overlay/InsetEngine.inset|inset(com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon;kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Double>;kotlin.Function0<com.tcsappdev.worldwinddraw.core.geometry.VertexId>){}[0]
 }
 
 abstract interface com.tcsappdev.worldwinddraw.core.overlay/OverlayEngine { // com.tcsappdev.worldwinddraw.core.overlay/OverlayEngine|null[0]
@@ -144,6 +145,22 @@ sealed interface com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity { // c
 }
 
 sealed interface com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsappdev.worldwinddraw.core.state/DrawEvent|null[0]
+    final class AddShapes : com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes|null[0]
+        constructor <init>(kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity>, kotlin.collections/Set<com.tcsappdev.worldwinddraw.core.geometry/EntityId> = ...) // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.<init>|<init>(kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity>;kotlin.collections.Set<com.tcsappdev.worldwinddraw.core.geometry.EntityId>){}[0]
+
+        final val replacing // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.replacing|{}replacing[0]
+            final fun <get-replacing>(): kotlin.collections/Set<com.tcsappdev.worldwinddraw.core.geometry/EntityId> // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.replacing.<get-replacing>|<get-replacing>(){}[0]
+        final val shapes // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.shapes|{}shapes[0]
+            final fun <get-shapes>(): kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity> // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.shapes.<get-shapes>|<get-shapes>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity> // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/Set<com.tcsappdev.worldwinddraw.core.geometry/EntityId> // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.component2|component2(){}[0]
+        final fun copy(kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/DrawableEntity> = ..., kotlin.collections/Set<com.tcsappdev.worldwinddraw.core.geometry/EntityId> = ...): com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.copy|copy(kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity>;kotlin.collections.Set<com.tcsappdev.worldwinddraw.core.geometry.EntityId>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.state/DrawEvent.AddShapes.toString|toString(){}[0]
+    }
+
     final class Click : com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsappdev.worldwinddraw.core.state/DrawEvent.Click|null[0]
         constructor <init>(com.tcsappdev.worldwinddraw.core.geometry/GeoPosition, com.tcsappdev.worldwinddraw.core.geometry/EntityId?, com.tcsappdev.worldwinddraw.core.geometry/VertexId? = ...) // com.tcsappdev.worldwinddraw.core.state/DrawEvent.Click.<init>|<init>(com.tcsappdev.worldwinddraw.core.geometry.GeoPosition;com.tcsappdev.worldwinddraw.core.geometry.EntityId?;com.tcsappdev.worldwinddraw.core.geometry.VertexId?){}[0]
 
@@ -177,6 +194,19 @@ sealed interface com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsap
         final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.state/DrawEvent.CutBy.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.CutBy.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.state/DrawEvent.CutBy.toString|toString(){}[0]
+    }
+
+    final class DeleteDraftPoint : com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint|null[0]
+        constructor <init>(kotlin/Int) // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.<init>|<init>(kotlin.Int){}[0]
+
+        final val index // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.index|{}index[0]
+            final fun <get-index>(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.index.<get-index>|<get-index>(){}[0]
+
+        final fun component1(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DeleteDraftPoint.toString|toString(){}[0]
     }
 
     final class DragEnd : com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsappdev.worldwinddraw.core.state/DrawEvent.DragEnd|null[0]
@@ -291,6 +321,22 @@ sealed interface com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsap
         final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.state/DrawEvent.ModeChange.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.ModeChange.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.state/DrawEvent.ModeChange.toString|toString(){}[0]
+    }
+
+    final class MoveDraftPoint : com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint|null[0]
+        constructor <init>(kotlin/Int, com.tcsappdev.worldwinddraw.core.geometry/GeoPosition) // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.<init>|<init>(kotlin.Int;com.tcsappdev.worldwinddraw.core.geometry.GeoPosition){}[0]
+
+        final val index // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.index|{}index[0]
+            final fun <get-index>(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.index.<get-index>|<get-index>(){}[0]
+        final val position // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.position|{}position[0]
+            final fun <get-position>(): com.tcsappdev.worldwinddraw.core.geometry/GeoPosition // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.position.<get-position>|<get-position>(){}[0]
+
+        final fun component1(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.component1|component1(){}[0]
+        final fun component2(): com.tcsappdev.worldwinddraw.core.geometry/GeoPosition // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., com.tcsappdev.worldwinddraw.core.geometry/GeoPosition = ...): com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.copy|copy(kotlin.Int;com.tcsappdev.worldwinddraw.core.geometry.GeoPosition){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.state/DrawEvent.MoveDraftPoint.toString|toString(){}[0]
     }
 
     final class ResizeMarker : com.tcsappdev.worldwinddraw.core.state/DrawEvent { // com.tcsappdev.worldwinddraw.core.state/DrawEvent.ResizeMarker|null[0]
@@ -589,12 +635,14 @@ sealed interface com.tcsappdev.worldwinddraw.core.style/ImageRef { // com.tcsapp
 
 sealed interface com.tcsappdev.worldwinddraw.core.style/ShapeStyle { // com.tcsappdev.worldwinddraw.core.style/ShapeStyle|null[0]
     final class Hatch : com.tcsappdev.worldwinddraw.core.style/ShapeStyle { // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch|null[0]
-        constructor <init>(com.tcsappdev.worldwinddraw.core.style/HatchPattern, com.tcsappdev.worldwinddraw.core.style/ColorRgba, com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., kotlin/Int = ..., kotlin/Float = ...) // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.<init>|<init>(com.tcsappdev.worldwinddraw.core.style.HatchPattern;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;kotlin.Int;kotlin.Float){}[0]
+        constructor <init>(com.tcsappdev.worldwinddraw.core.style/HatchPattern, com.tcsappdev.worldwinddraw.core.style/ColorRgba, com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Float = ...) // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.<init>|<init>(com.tcsappdev.worldwinddraw.core.style.HatchPattern;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;kotlin.Int;kotlin.Float;kotlin.Float){}[0]
 
         final val backgroundColor // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.backgroundColor|{}backgroundColor[0]
             final fun <get-backgroundColor>(): com.tcsappdev.worldwinddraw.core.style/ColorRgba? // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.backgroundColor.<get-backgroundColor>|<get-backgroundColor>(){}[0]
         final val color // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.color|{}color[0]
             final fun <get-color>(): com.tcsappdev.worldwinddraw.core.style/ColorRgba // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.color.<get-color>|<get-color>(){}[0]
+        final val opacity // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.opacity|{}opacity[0]
+            final fun <get-opacity>(): kotlin/Float // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.opacity.<get-opacity>|<get-opacity>(){}[0]
         final val pattern // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.pattern|{}pattern[0]
             final fun <get-pattern>(): com.tcsappdev.worldwinddraw.core.style/HatchPattern // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.pattern.<get-pattern>|<get-pattern>(){}[0]
         final val spacing // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.spacing|{}spacing[0]
@@ -607,7 +655,8 @@ sealed interface com.tcsappdev.worldwinddraw.core.style/ShapeStyle { // com.tcsa
         final fun component3(): com.tcsappdev.worldwinddraw.core.style/ColorRgba? // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.component3|component3(){}[0]
         final fun component4(): kotlin/Int // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.component4|component4(){}[0]
         final fun component5(): kotlin/Float // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.component5|component5(){}[0]
-        final fun copy(com.tcsappdev.worldwinddraw.core.style/HatchPattern = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., kotlin/Int = ..., kotlin/Float = ...): com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.copy|copy(com.tcsappdev.worldwinddraw.core.style.HatchPattern;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;kotlin.Int;kotlin.Float){}[0]
+        final fun component6(): kotlin/Float // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.component6|component6(){}[0]
+        final fun copy(com.tcsappdev.worldwinddraw.core.style/HatchPattern = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Float = ...): com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.copy|copy(com.tcsappdev.worldwinddraw.core.style.HatchPattern;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;kotlin.Int;kotlin.Float;kotlin.Float){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.style/ShapeStyle.Hatch.toString|toString(){}[0]
@@ -855,8 +904,10 @@ final class com.tcsappdev.worldwinddraw.core.geometry/GeoPosition { // com.tcsap
 }
 
 final class com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel { // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel|null[0]
-    constructor <init>(kotlin/String, com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., kotlin/Int = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., com.tcsappdev.worldwinddraw.core.geometry/LabelPosition = ...) // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.<init>|<init>(kotlin.String;com.tcsappdev.worldwinddraw.core.style.ColorRgba;kotlin.Int;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;com.tcsappdev.worldwinddraw.core.geometry.LabelPosition){}[0]
+    constructor <init>(kotlin/String, com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., kotlin/Int = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., com.tcsappdev.worldwinddraw.core.geometry/LabelPosition = ..., kotlin/Boolean = ...) // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.<init>|<init>(kotlin.String;com.tcsappdev.worldwinddraw.core.style.ColorRgba;kotlin.Int;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;com.tcsappdev.worldwinddraw.core.geometry.LabelPosition;kotlin.Boolean){}[0]
 
+    final val bold // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.bold|{}bold[0]
+        final fun <get-bold>(): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.bold.<get-bold>|<get-bold>(){}[0]
     final val color // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.color|{}color[0]
         final fun <get-color>(): com.tcsappdev.worldwinddraw.core.style/ColorRgba // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.color.<get-color>|<get-color>(){}[0]
     final val outlineColor // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.outlineColor|{}outlineColor[0]
@@ -873,7 +924,8 @@ final class com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel { // com.tcsap
     final fun component3(): kotlin/Int // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.component3|component3(){}[0]
     final fun component4(): com.tcsappdev.worldwinddraw.core.style/ColorRgba? // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.component4|component4(){}[0]
     final fun component5(): com.tcsappdev.worldwinddraw.core.geometry/LabelPosition // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.component5|component5(){}[0]
-    final fun copy(kotlin/String = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., kotlin/Int = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., com.tcsappdev.worldwinddraw.core.geometry/LabelPosition = ...): com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.copy|copy(kotlin.String;com.tcsappdev.worldwinddraw.core.style.ColorRgba;kotlin.Int;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;com.tcsappdev.worldwinddraw.core.geometry.LabelPosition){}[0]
+    final fun component6(): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., kotlin/Int = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba? = ..., com.tcsappdev.worldwinddraw.core.geometry/LabelPosition = ..., kotlin/Boolean = ...): com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.copy|copy(kotlin.String;com.tcsappdev.worldwinddraw.core.style.ColorRgba;kotlin.Int;com.tcsappdev.worldwinddraw.core.style.ColorRgba?;com.tcsappdev.worldwinddraw.core.geometry.LabelPosition;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.geometry/MarkerLabel.toString|toString(){}[0]
@@ -984,7 +1036,7 @@ final class com.tcsappdev.worldwinddraw.core.style/ColorRgba { // com.tcsappdev.
 }
 
 final class com.tcsappdev.worldwinddraw.core.style/HandleStyle { // com.tcsappdev.worldwinddraw.core.style/HandleStyle|null[0]
-    constructor <init>(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/HandleDetail = ...) // com.tcsappdev.worldwinddraw.core.style/HandleStyle.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.HandleDetail){}[0]
+    constructor <init>(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/HandleDetail = ..., kotlin/Float = ...) // com.tcsappdev.worldwinddraw.core.style/HandleStyle.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.HandleDetail;kotlin.Float){}[0]
 
     final val detail // com.tcsappdev.worldwinddraw.core.style/HandleStyle.detail|{}detail[0]
         final fun <get-detail>(): com.tcsappdev.worldwinddraw.core.style/HandleDetail // com.tcsappdev.worldwinddraw.core.style/HandleStyle.detail.<get-detail>|<get-detail>(){}[0]
@@ -998,6 +1050,8 @@ final class com.tcsappdev.worldwinddraw.core.style/HandleStyle { // com.tcsappde
         final fun <get-ringColor>(): com.tcsappdev.worldwinddraw.core.style/ColorRgba // com.tcsappdev.worldwinddraw.core.style/HandleStyle.ringColor.<get-ringColor>|<get-ringColor>(){}[0]
     final val selectedFillColor // com.tcsappdev.worldwinddraw.core.style/HandleStyle.selectedFillColor|{}selectedFillColor[0]
         final fun <get-selectedFillColor>(): com.tcsappdev.worldwinddraw.core.style/ColorRgba // com.tcsappdev.worldwinddraw.core.style/HandleStyle.selectedFillColor.<get-selectedFillColor>|<get-selectedFillColor>(){}[0]
+    final val tapSlack // com.tcsappdev.worldwinddraw.core.style/HandleStyle.tapSlack|{}tapSlack[0]
+        final fun <get-tapSlack>(): kotlin/Float // com.tcsappdev.worldwinddraw.core.style/HandleStyle.tapSlack.<get-tapSlack>|<get-tapSlack>(){}[0]
     final val touchTargetDiameter // com.tcsappdev.worldwinddraw.core.style/HandleStyle.touchTargetDiameter|{}touchTargetDiameter[0]
         final fun <get-touchTargetDiameter>(): kotlin/Float // com.tcsappdev.worldwinddraw.core.style/HandleStyle.touchTargetDiameter.<get-touchTargetDiameter>|<get-touchTargetDiameter>(){}[0]
     final val vertexDiameter // com.tcsappdev.worldwinddraw.core.style/HandleStyle.vertexDiameter|{}vertexDiameter[0]
@@ -1011,7 +1065,8 @@ final class com.tcsappdev.worldwinddraw.core.style/HandleStyle { // com.tcsappde
     final fun component6(): com.tcsappdev.worldwinddraw.core.style/ColorRgba // com.tcsappdev.worldwinddraw.core.style/HandleStyle.component6|component6(){}[0]
     final fun component7(): com.tcsappdev.worldwinddraw.core.style/ColorRgba // com.tcsappdev.worldwinddraw.core.style/HandleStyle.component7|component7(){}[0]
     final fun component8(): com.tcsappdev.worldwinddraw.core.style/HandleDetail // com.tcsappdev.worldwinddraw.core.style/HandleStyle.component8|component8(){}[0]
-    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/HandleDetail = ...): com.tcsappdev.worldwinddraw.core.style/HandleStyle // com.tcsappdev.worldwinddraw.core.style/HandleStyle.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.HandleDetail){}[0]
+    final fun component9(): kotlin/Float // com.tcsappdev.worldwinddraw.core.style/HandleStyle.component9|component9(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/ColorRgba = ..., com.tcsappdev.worldwinddraw.core.style/HandleDetail = ..., kotlin/Float = ...): com.tcsappdev.worldwinddraw.core.style/HandleStyle // com.tcsappdev.worldwinddraw.core.style/HandleStyle.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.ColorRgba;com.tcsappdev.worldwinddraw.core.style.HandleDetail;kotlin.Float){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.style/HandleStyle.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.style/HandleStyle.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.style/HandleStyle.toString|toString(){}[0]
@@ -1055,6 +1110,22 @@ final value class com.tcsappdev.worldwinddraw.core.geometry/VertexId { // com.tc
     final fun equals(kotlin/Any?): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.geometry/VertexId.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.tcsappdev.worldwinddraw.core.geometry/VertexId.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.tcsappdev.worldwinddraw.core.geometry/VertexId.toString|toString(){}[0]
+}
+
+final object com.tcsappdev.worldwinddraw.core.geometry/Antimeridian { // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian|null[0]
+    final fun center(kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/GeoPosition>>): kotlin/Double // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.center|center(kotlin.collections.List<kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.GeoPosition>>){}[0]
+    final fun crosses(kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/GeoPosition>>): kotlin/Boolean // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.crosses|crosses(kotlin.collections.List<kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.GeoPosition>>){}[0]
+    final fun near(kotlin/Double, kotlin/Double): kotlin/Double // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.near|near(kotlin.Double;kotlin.Double){}[0]
+    final fun shifted(com.tcsappdev.worldwinddraw.core.geometry/GeoPosition, kotlin/Double): com.tcsappdev.worldwinddraw.core.geometry/GeoPosition // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.shifted|shifted(com.tcsappdev.worldwinddraw.core.geometry.GeoPosition;kotlin.Double){}[0]
+    final fun shifted(kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/GeoPosition>>, kotlin/Double): kotlin.collections/List<kotlin.collections/List<com.tcsappdev.worldwinddraw.core.geometry/GeoPosition>> // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.shifted|shifted(kotlin.collections.List<kotlin.collections.List<com.tcsappdev.worldwinddraw.core.geometry.GeoPosition>>;kotlin.Double){}[0]
+    final fun shortest(kotlin/Double): kotlin/Double // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.shortest|shortest(kotlin.Double){}[0]
+    final fun unshifted(kotlin/Double, kotlin/Double, kotlin/Boolean = ...): kotlin/Double // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.unshifted|unshifted(kotlin.Double;kotlin.Double;kotlin.Boolean){}[0]
+    final fun wrap(kotlin/Double): kotlin/Double // com.tcsappdev.worldwinddraw.core.geometry/Antimeridian.wrap|wrap(kotlin.Double){}[0]
+}
+
+final object com.tcsappdev.worldwinddraw.core.geometry/CoordinateText { // com.tcsappdev.worldwinddraw.core.geometry/CoordinateText|null[0]
+    final fun fromUtm(kotlin/Int, kotlin/Boolean, kotlin/Double, kotlin/Double): com.tcsappdev.worldwinddraw.core.geometry/GeoPosition? // com.tcsappdev.worldwinddraw.core.geometry/CoordinateText.fromUtm|fromUtm(kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Double){}[0]
+    final fun parse(kotlin/String): com.tcsappdev.worldwinddraw.core.geometry/GeoPosition? // com.tcsappdev.worldwinddraw.core.geometry/CoordinateText.parse|parse(kotlin.String){}[0]
 }
 
 final object com.tcsappdev.worldwinddraw.core.geometry/GreatCircle { // com.tcsappdev.worldwinddraw.core.geometry/GreatCircle|null[0]

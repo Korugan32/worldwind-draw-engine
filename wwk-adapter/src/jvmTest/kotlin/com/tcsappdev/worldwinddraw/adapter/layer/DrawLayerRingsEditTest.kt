@@ -91,7 +91,7 @@ class DrawLayerRingsEditTest {
     }
 
     @Test
-    fun editingShowsAllRingsWholeWhateverTheLevel() = runTest {
+    fun editingKeepsEveryRingAtItsLevel() = runTest {
         val repository = EntityRepository()
         repository.add(DrawnPolygon(id, ShapeStyle.SolidColor(ColorRgba(0, 0, 0)), ring("o", 200, 20.0), extraRings = listOf(ring("p", 200, 3.0, lon = 40.0))))
         val stateMachine = DrawStateMachine(HistoryManager(), repository)
@@ -100,8 +100,10 @@ class DrawLayerRingsEditTest {
         layer.applyLod(LodLevel.forTolerance(300_000.0, LodLevel.NONE))
         assertTrue(layer.polygonBoundaries().all { it < 100 }, "simplified")
 
+        val before = layer.polygonBoundaries()
+
         stateMachine.onEvent(DrawEvent.ModeChange(DrawMode.Edit(id)))
         delay(50)
-        assertEquals(listOf(200, 200), layer.polygonBoundaries(), "edited: every ring whole, as every handle sits on a real vertex")
+        assertEquals(before, layer.polygonBoundaries())
     }
 }

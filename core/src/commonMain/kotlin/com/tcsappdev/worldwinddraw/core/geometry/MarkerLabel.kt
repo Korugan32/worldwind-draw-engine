@@ -29,6 +29,7 @@ public enum class LabelPosition {
  * @property outlineColor the colour of the thin outline drawn around the letters so they can be read on any map, or `null` for
  * none; its alpha is the outline's opacity.
  * @property position where the text sits against the icon.
+ * @property bold whether the letters are drawn bold.
  */
 public data class MarkerLabel(
     val text: String,
@@ -36,6 +37,7 @@ public data class MarkerLabel(
     val size: Int = 14,
     val outlineColor: ColorRgba? = ColorRgba(0, 0, 0),
     val position: LabelPosition = LabelPosition.Above,
+    val bold: Boolean = false,
 ) {
     init {
         require(text.isNotEmpty()) { "a label needs some text" }

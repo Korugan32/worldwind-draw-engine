@@ -9,6 +9,7 @@ import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
 import com.tcsappdev.worldwinddraw.core.geometry.MarkerLabel
 import com.tcsappdev.worldwinddraw.core.style.ColorRgba
 import com.tcsappdev.worldwinddraw.core.style.ShapeStyle
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +53,7 @@ class MorphTest {
         assertEquals(EntityId("a"), middle.id)
         assertEquals(listOf("a-1", "a-2", "a-3"), middle.vertices.map { it.id.id })
         assertEquals(listOf(GeoPosition(5.0, 10.0), GeoPosition(5.0, 16.0), GeoPosition(11.0, 10.0)), middle.vertices.map { it.position })
-        assertEquals(solid(50, 100, 25), middle.style)
+        assertEquals(ShapeStyle.SolidColor(lerpColor(ColorRgba(0, 0, 0), ColorRgba(100, 200, 50), 0.5f)), middle.style)
         assertEquals(3f, middle.outlineWidth)
     }
 
@@ -130,25 +131,65 @@ class MorphTest {
     }
 
     @Test
-    fun cornersThatAreNotInTheSameOrderAroundBothAreNotTheSameShape() {
+    fun cornersThatAreNotInTheSameOrderAroundBothStillKeepThoseInTheSamePlaceStill() {
         val from = polygon("a", vertex("c1", 0.0, 0.0), vertex("c2", 0.0, 1.0), vertex("c3", 1.0, 1.0), vertex("c4", 1.0, 0.0))
         val to = polygon("a", vertex("c1", 0.0, 0.0), vertex("c3", 1.0, 1.0), vertex("c2", 0.0, 1.0), vertex("c4", 1.0, 0.0))
-        assertEquals(listOf("a", "a#to"), Morph.between(snapshot(from), snapshot(to), 0.5f).map { it.id.id })
+        val middle = Morph.between(snapshot(from), snapshot(to), 0.5f)
+        assertEquals(listOf("a"), middle.map { it.id.id })
+        val points = (middle.single() as DrawnPolygon).vertices.map { it.position }
+        assertTrue(GeoPosition(0.0, 0.0) in points && GeoPosition(1.0, 0.0) in points, "$points")
     }
 
     @Test
-    fun twoPolygonsWithFewerThanThreeCornersInCommonCrossfade() {
-        val from = triangle("a", 1.0)
-        val to = polygon("a", vertex("a-1", 0.0, 0.0), vertex("a-2", 0.0, 3.0), vertex("z-3", 4.0, 4.0), vertex("z-4", 5.0, 0.0))
-        assertEquals(listOf("a", "a#to"), Morph.between(snapshot(from), snapshot(to), 0.25f).map { it.id.id })
+    fun twoOutlinesWithNothingInCommonMorphPointToPoint() {
+        // A square of side 1 at (0,0) becomes a square of side 2 at (10,10): every point moves the same way, none crosses another.
+        val from = polygon("a", vertex("p1", 0.0, 0.0), vertex("p2", 0.0, 1.0), vertex("p3", 1.0, 1.0), vertex("p4", 1.0, 0.0))
+        val to = polygon("a", vertex("q1", 10.0, 10.0), vertex("q2", 10.0, 12.0), vertex("q3", 12.0, 12.0), vertex("q4", 12.0, 10.0))
+        val middle = Morph.between(snapshot(from), snapshot(to), 0.5f).single() as DrawnPolygon
+        assertEquals(EntityId("a"), middle.id)
+        // Half way it is the square of side 1.5 at (5,5): its corners are among its points, and every point is on its edges.
+        for (corner in listOf(GeoPosition(5.0, 5.0), GeoPosition(5.0, 6.5), GeoPosition(6.5, 6.5), GeoPosition(6.5, 5.0))) {
+            assertTrue(middle.vertices.any { hypot(it.position.latitude - corner.latitude, it.position.longitude - corner.longitude) < 1e-6 }, "$corner")
+        }
+        for (p in middle.vertices.map { it.position }) {
+            val onEdge = listOf(p.latitude, p.longitude).any { abs(it - 5.0) < 1e-6 || abs(it - 6.5) < 1e-6 }
+            assertTrue(onEdge && p.latitude in 4.999..6.501 && p.longitude in 4.999..6.501, "$p")
+        }
     }
 
     @Test
-    fun aDifferentNumberOfRingsCrossfades() {
-        val hole = listOf(vertex("h-1", 0.1, 0.1), vertex("h-2", 0.1, 0.2), vertex("h-3", 0.2, 0.1))
+    fun aLineWithNothingInCommonMorphsPointToPointAndIsNotTurnedRound() {
+        val from = line("l", 0.0, 0.0, 0.0, 10.0)
+        val to = DrawnPolyline(EntityId("l"), solid(0, 255, 0), listOf(vertex("x", 10.0, 0.0), vertex("y", 10.0, 5.0), vertex("z", 10.0, 10.0)))
+        val middle = Morph.between(snapshot(from), snapshot(to), 0.5f).single() as DrawnPolyline
+        assertEquals(GeoPosition(5.0, 0.0), middle.vertices.first().position)
+        assertEquals(GeoPosition(5.0, 10.0), middle.vertices.last().position)
+    }
+
+    @Test
+    fun anOutlineAcrossTheAntimeridianMorphsTheShortWay() {
+        val from = polygon("a", vertex("p1", 0.0, 179.0), vertex("p2", 0.0, -179.0), vertex("p3", 2.0, -179.0), vertex("p4", 2.0, 179.0))
+        val to = polygon("a", vertex("q1", 0.0, 178.0), vertex("q2", 0.0, -178.0), vertex("q3", 2.0, -178.0), vertex("q4", 2.0, 178.0))
+        val middle = Morph.between(snapshot(from), snapshot(to), 0.5f).single() as DrawnPolygon
+        assertTrue(middle.vertices.all { abs(it.position.longitude) >= 177.0 }, "no point goes round the other side of the globe")
+    }
+
+    @Test
+    fun aHoleThatIsOnlyAtOneEndGrowsFromItsCentre() {
+        val hole = listOf(vertex("h-1", 1.0, 1.0), vertex("h-2", 1.0, 2.0), vertex("h-3", 2.0, 1.0))
         val without = triangle("a", 5.0)
         val with = without.copy(extraRings = listOf(hole))
-        assertEquals(listOf("a", "a#to"), Morph.between(snapshot(without), snapshot(with), 0.5f).map { it.id.id })
+        val middle = Morph.between(snapshot(without), snapshot(with), 0.5f).single() as DrawnPolygon
+        assertEquals(without.vertices, middle.vertices)
+        // Half way the hole is half its size, round the same centre.
+        val grown = middle.extraRings.single().map { it.position }
+        val center = GeoPosition(4.0 / 3, 4.0 / 3)
+        assertEquals(0.5, grown.maxOf { it.longitude } - grown.minOf { it.longitude }, 1e-9)
+        assertEquals(center.latitude, grown.sumOf { it.latitude } / grown.size, 1e-9)
+        // The other way it shrinks into its centre: three quarters of the way it is a quarter its size.
+        val shrunk = (Morph.between(snapshot(with), snapshot(without), 0.75f).single() as DrawnPolygon).extraRings.single().map { it.position }
+        assertEquals(0.25, shrunk.maxOf { it.longitude } - shrunk.minOf { it.longitude }, 1e-9)
+        assertEquals(center.longitude, shrunk.sumOf { it.longitude } / shrunk.size, 1e-9)
     }
 
     @Test
@@ -182,20 +223,20 @@ class MorphTest {
     }
 
     @Test
-    fun theCopyOfACrossfadedShapeNeverTakesAnIdThatIsInUse() {
+    fun theCopyOfALaidOverShapeNeverTakesAnIdThatIsInUse() {
         val a = triangle("a", 1.0)
-        val grown = polygon("a", vertex("a-1", 0.0, 0.0), vertex("z-2", 0.0, 3.0), vertex("z-3", 4.0, 4.0))
+        val pictured = a.copy(style = ShapeStyle.ImagePattern("x"))
         val squatter = marker("a#to", 1.0, 1.0)
-        val middle = Morph.between(snapshot(a, squatter), snapshot(grown, squatter), 0.5f)
-        assertEquals(listOf("a", "a#to", "a#to#to"), middle.map { it.id.id })
+        val middle = Morph.between(snapshot(a, squatter), snapshot(pictured, squatter), 0.5f)
+        assertEquals(listOf("a", "a#to#to", "a#to"), middle.map { it.id.id })
         assertEquals(middle.size, middle.map { it.id }.toSet().size)
     }
 
     @Test
-    fun theResultKeepsTheOrderOfTheFirstWithWhatFadesInAfterItInTheOrderOfTheSecond() {
+    fun whatLeavesIsBeneathAndTheRestIsInTheOrderOfTheSecond() {
         val from = snapshot(triangle("a", 1.0), marker("b", 1.0, 1.0), marker("c", 2.0, 2.0))
         val to = snapshot(marker("n2", 3.0, 3.0), marker("c", 2.0, 2.0), marker("n1", 4.0, 4.0), marker("a", 5.0, 5.0)) // a changes kind
-        assertEquals(listOf("a", "b", "c", "n2", "n1", "a#to"), Morph.between(from, to, 0.5f).map { it.id.id })
+        assertEquals(listOf("b", "n2", "c", "n1", "a", "a#to"), Morph.between(from, to, 0.5f).map { it.id.id })
     }
 
     @Test
@@ -220,9 +261,14 @@ class MorphTest {
         val a = marker("m", 0.0, 0.0).copy(label = MarkerLabel("x", ColorRgba(0, 0, 0), outlineColor = null))
         val same = a.copy(label = MarkerLabel("x", ColorRgba(100, 100, 100), outlineColor = null))
         val other = a.copy(label = MarkerLabel("y", ColorRgba(100, 100, 100), outlineColor = null))
-        assertEquals(ColorRgba(50, 50, 50), ((Morph.between(snapshot(a), snapshot(same), 0.5f).single()) as DrawnMarker).label?.color)
-        assertEquals("x", (Morph.between(snapshot(a), snapshot(other), 0.4f).single() as DrawnMarker).label?.text)
-        assertEquals("y", (Morph.between(snapshot(a), snapshot(other), 0.6f).single() as DrawnMarker).label?.text)
+        assertEquals(lerpColor(ColorRgba(0, 0, 0), ColorRgba(100, 100, 100), 0.5f), ((Morph.between(snapshot(a), snapshot(same), 0.5f).single()) as DrawnMarker).label?.color)
+        // Another text: the new label comes in on top while the old one leaves; half way both are whole.
+        val early = Morph.between(snapshot(a), snapshot(other), 0.25f).map { it as DrawnMarker }
+        assertEquals(listOf("x" to 255, "y" to 128), early.map { it.label!!.text to it.label!!.color.alpha })
+        val half = Morph.between(snapshot(a), snapshot(other), 0.5f).map { it as DrawnMarker }
+        assertEquals(listOf(255, 255), half.map { it.label!!.color.alpha })
+        val late = Morph.between(snapshot(a), snapshot(other), 0.75f).map { it as DrawnMarker }
+        assertEquals(listOf("x" to 128, "y" to 255), late.map { it.label!!.text to it.label!!.color.alpha })
     }
 
     @Test
@@ -247,13 +293,28 @@ class MorphTest {
     }
 
     @Test
-    fun aLookThatChangesKindOnAMovingShapeChangesAtTheHalfWayPoint() {
+    fun aLookThatChangesKindIsLaidOverTheOldOneAndTheGroundNeverShowsThrough() {
         val picture = ShapeStyle.ImagePattern("x")
         val from = snapshot(triangle("a", 1.0, style = solid(1, 2, 3)))
         val to = snapshot(triangle("a", 3.0, style = picture))
-        assertEquals(solid(1, 2, 3), Morph.between(from, to, 0.25f).single().style)
-        assertEquals(picture, Morph.between(from, to, 0.75f).single().style)
-        assertEquals(GeoPosition(0.0, 1.5), (Morph.between(from, to, 0.25f).single() as DrawnPolygon).vertices[1].position)
+        for (step in 1..19) {
+            val t = step / 20f
+            val (under, over) = Morph.between(from, to, t).map { it as DrawnPolygon }
+            assertEquals(listOf("a", "a#to"), listOf(under.id.id, over.id.id))
+            assertEquals(under.vertices.map { it.position }, over.vertices.map { it.position })
+            assertEquals(t, (over.style as ShapeStyle.ImagePattern).opacity, 1e-6f)
+            // Together they cover what a straight blend from the colour (1) to the picture (0.9) would.
+            val kept = (under.style as ShapeStyle.SolidColor).color.alpha / 255f
+            assertEquals(1f - 0.1f * t, 1f - (1f - kept) * (1f - 0.9f * t), 0.01f, "at $t")
+        }
+        assertEquals(GeoPosition(0.0, 1.5), (Morph.between(from, to, 0.25f).first() as DrawnPolygon).vertices[1].position)
+    }
+
+    @Test
+    fun aShapeThatBecomesAnotherKindIsWholeByTheHalfWayPointWhileTheOldOneStays() {
+        val middle = Morph.between(snapshot(triangle("a", 1.0, style = solid(1, 2, 3))), snapshot(marker("a", 1.0, 1.0)), 0.25f)
+        assertEquals(255, (middle[0].style as ShapeStyle.SolidColor).color.alpha)
+        assertEquals(128, (middle[1].style as ShapeStyle.SolidColor).color.alpha)
     }
 
     @Test

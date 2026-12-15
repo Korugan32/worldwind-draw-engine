@@ -40,17 +40,17 @@ class FadeTest {
     }
 
     @Test
-    fun picturesFadeTheirOpacityAndTheirBackground() {
+    fun picturesFadeTheirOpacity() {
         val pattern = ShapeStyle.ImagePattern(ImageRef.Url("x"), 0.8f)
         assertEquals(ShapeStyle.ImagePattern(ImageRef.Url("x"), 0.4f), triangle("t", 1.0, style = pattern).faded(0.5f).style)
         val fill = ShapeStyle.ImageFill(ImageRef.Url("x"), opacity = 0.5f, backgroundColor = ColorRgba(1, 2, 3, 100))
-        assertEquals(fill.copy(opacity = 0.25f, backgroundColor = ColorRgba(1, 2, 3, 50)), triangle("t", 1.0, style = fill).faded(0.5f).style)
+        assertEquals(fill.copy(opacity = 0.25f), triangle("t", 1.0, style = fill).faded(0.5f).style)
     }
 
     @Test
-    fun aHatchFadesBothColours() {
+    fun aHatchFadesAsAWhole() {
         val hatch = ShapeStyle.Hatch(HatchPattern.Cross, ColorRgba(1, 2, 3, 100), ColorRgba(4, 5, 6, 200))
-        assertEquals(hatch.copy(color = ColorRgba(1, 2, 3, 50), backgroundColor = ColorRgba(4, 5, 6, 100)), triangle("t", 1.0, style = hatch).faded(0.5f).style)
+        assertEquals(hatch.copy(opacity = 0.5f), triangle("t", 1.0, style = hatch).faded(0.5f).style)
     }
 
     @Test
@@ -68,5 +68,15 @@ class FadeTest {
         val faded = shape.faded(0.25f)
         assertEquals(solid(0, 255, 0, 20), faded.style)
         assertEquals(shape.id, faded.id)
+    }
+
+    @Test
+    fun theOldLookKeepsJustEnoughThatTwoHalfClearLooksStayAsClearAsEither() {
+        // Both cover 0.4: half way the new one is at 0.2 and the old must keep what makes the two together 0.4 still.
+        val kept = keptShare(0.4f, 0.4f, 0.5f)
+        assertEquals(0.4f, 1f - (1f - 0.4f * kept) * (1f - 0.2f), 0.001f)
+        assertEquals(1f, keptShare(0.4f, 0.4f, 0f), 0.001f)
+        assertEquals(0f, keptShare(0.4f, 0.4f, 1f), 0.001f)
+        assertEquals(1f, keptShare(1f, 1f, 0.9f), 0.001f, "under an opaque new look the old one stays whole")
     }
 }

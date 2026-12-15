@@ -15,6 +15,7 @@ import com.tcsappdev.worldwinddraw.core.geometry.DrawnMarker
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnPolyline
 import com.tcsappdev.worldwinddraw.core.geometry.EntityId
+import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
 import com.tcsappdev.worldwinddraw.core.geometry.PathSimplifier
 import com.tcsappdev.worldwinddraw.core.geometry.Vertex
 import com.tcsappdev.worldwinddraw.core.geometry.VertexId
@@ -30,6 +31,7 @@ import com.tcsappdev.worldwinddraw.core.state.DrawStateMachine
 import earth.worldwind.layer.RenderableLayer
 import earth.worldwind.render.RenderContext
 import earth.worldwind.render.Renderable
+import earth.worldwind.shape.AbstractShape
 import earth.worldwind.shape.Path
 import earth.worldwind.shape.Placemark
 import earth.worldwind.shape.Polygon
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlin.time.TimeSource
 
 /**
  * Keeps a WWK [RenderableLayer] in sync with [entityRepository]'s live entity list, so a
@@ -55,7 +58,9 @@ import kotlinx.coroutines.flow.onEach
  *
  * Every renderable is tagged with its originating [EntityId] via [ENTITY_ID_KEY] (see
  * [Renderable.putUserProperty]) — this is how `adapter.input.PickInputBridge` maps a WWK
- * pick result back to a [com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity].
+ * pick result back to a [com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity]. That includes the picture an image fill is drawn
+ * with when it can't be laid on the polygon itself (see `imageFillSurface`): it isn't pickable, but a host that hides or restyles
+ * an entity's renderables finds it by the same tag.
  *
  * The entity [DrawMode.Select]/[DrawMode.Edit] names also gets a selection highlight (see
  * `HighlightMapper.kt`): a separate, non-pickable outline/halo renderable, so the entity's own
@@ -115,6 +120,18 @@ public class DrawLayer(
             highlightStyleFlow.value = value
         }
 
+    private val pixelScaleFlow = MutableStateFlow(1f)
+
+    /**
+     * How many screen pixels one unit of a size is: a line's width and a marker's size are in these units. Give it the screen's density to
+     * have lines, outlines and markers equally big on every screen, and more for frames drawn bigger than the screen (a video).
+     */
+    public var pixelScale: Float
+        get() = pixelScaleFlow.value
+        set(value) {
+            pixelScaleFlow.value = value
+        }
+
     private val highlightAlphaSetters = mutableListOf<(Float) -> Unit>()
 
     private val pulse = AnimatedProperty(
@@ -123,14 +140,29 @@ public class DrawLayer(
         spec = AnimationSpec(PULSE_DURATION_MS, Easing { f -> f * f * (3f - 2f * f) }, RepeatMode.Reverse),
     ) { start, target, fraction -> start + (target - start) * fraction }
 
+    private var sincePulseStep = 0L
+
     // What has been built, kept from one update to the next so that only what changed is built again (see the class KDoc).
     private val bodies = Reuse<EntityId, Any, List<Renderable>>()
     private val highlights = Reuse<EntityId, Any, Highlight>()
     private val vertexHandles = Reuse<Pair<EntityId, VertexId>, Any, List<Renderable>>()
     // Midpoint handles are per (entity, ring, edge); the drawn and the handled vertices per (entity, ring).
     private val midpointHandles = Reuse<Triple<EntityId, Int, Int>, Any, List<Renderable>>()
-    private val simplifiedVertices = Reuse<Pair<EntityId, Int>, Any, List<Vertex>>()
+    private val simplifiedVertices = Reuse<Pair<EntityId, Int>, Any, Simplified>()
     private var applied: List<Renderable> = emptyList()
+
+    // The grab areas of the vertex and "+" handles now on the layer (see TAP_RADIUS_KEY); replaced whole, so a reader never sees half a list.
+    internal var handleTargets: List<Renderable> = emptyList()
+        private set
+
+    // What each ring was simplified to at every level so far: zooming in and out again doesn't work it out anew.
+    private val simplifiedLevels = Reuse<Pair<EntityId, Int>, List<Vertex>, HashMap<Int, Simplified>>()
+
+    /**
+     * Called with the shapes and everything they are drawn with each time the latter changes, before it is drawn: where a host adjusts the
+     * renderables (hides a shape, drops a label). A shape that changes in any way gets new ones; so does one that is drawn at another level of detail.
+     */
+    public var onRenderablesChanged: ((shapes: List<DrawableEntity>, renderables: List<Renderable>) -> Unit)? = null
 
     // How coarsely shapes are drawn for the current camera (see [LodLevel]); chosen each frame in doRender.
     private var lodLevel = LodLevel.NONE
@@ -141,6 +173,9 @@ public class DrawLayer(
     private val shapeBounds = HashMap<EntityId, ShapeBox>()
     private var lodPending = false
 
+    // How many vertices' worth of shapes a frame may bring to a new level: less where that turns out to be slow (a phone).
+    private var lodBudget = LOD_VERTEX_BUDGET
+
     // False until the first frame when [buildOnFirstFrame]: nothing is built before the camera, and with it the level of detail, is known.
     private var ready = !buildOnFirstFrame
     private val handleAnchorIndices = Reuse<Pair<EntityId, Int>, Any, List<Int>>()
@@ -148,18 +183,21 @@ public class DrawLayer(
     // How coarsely the edit handles are laid out for the current camera (a LodLevel, with a much bigger tolerance than drawing).
     private var handleLevel = LodLevel.NONE
 
+    // How many metres a screen pixel was when the "+" handles were last chosen (see [hasRoomForPlus]); 0 before the first frame.
+    private var handlePixelMeters = 0.0
+
     /** Whether the last [applyLod] left shapes at their old level (over its per-call budget); the next call carries on. */
     internal val hasPendingLod: Boolean get() = lodPending
     private var latest: Inputs? = null
 
     init {
-        combine(entityRepository.entities, stateMachine.state, handleStyleFlow, highlightStyleFlow) { entities, engineState, handles, highlights ->
-            Inputs(entities, engineState, handles, highlights)
+        combine(entityRepository.entities, stateMachine.state, handleStyleFlow, highlightStyleFlow, pixelScaleFlow) { entities, engineState, handles, highlights, scale ->
+            Inputs(entities, engineState, handles, highlights, scale)
         }
             .onEach { inputs ->
                 latest = inputs
                 if (ready) {
-                    update(inputs.entities, inputs.engineState, inputs.handles, inputs.highlights)
+                    update(inputs.entities, inputs.engineState, inputs.handles, inputs.highlights, inputs.scale)
                     onContentChanged()
                 }
             }
@@ -173,12 +211,15 @@ public class DrawLayer(
      * just receives the list of renderables in their draw order, polygons below polylines below markers, then
      * the draft, then the editing handles.
      */
-    private fun update(entities: List<DrawableEntity>, engineState: DrawEngineState, handleStyle: HandleStyle, highlightStyle: HighlightStyle) {
+    private fun update(
+        entities: List<DrawableEntity>, engineState: DrawEngineState, handleStyle: HandleStyle, highlightStyle: HighlightStyle, scale: Float,
+    ) {
         bodies.begin()
         highlights.begin()
         vertexHandles.begin()
         midpointHandles.begin()
         simplifiedVertices.begin()
+        simplifiedLevels.begin()
         handleAnchorIndices.begin()
         highlightAlphaSetters.clear()
         trackShapes(entities)
@@ -192,6 +233,7 @@ public class DrawLayer(
             val color = highlightStyle.colorFor(mode.styleStateFor(id)) ?: return null
             return highlights.get(id, Pair(shape, color)) {
                 val renderable = build(color)
+                listOf(renderable).onTop(true)
                 // The pulse scales the colour's own opacity rather than replacing it, so a deliberately translucent highlight stays
                 // translucent; it starts at the pulse's current alpha, so a highlight that appears mid-cycle doesn't flash to full.
                 val baseAlpha = color.alpha / 255f
@@ -205,45 +247,53 @@ public class DrawLayer(
             when (entity) {
                 is DrawnPolygon -> {
                     val shape = drawnPolygon(entity, editMode, newVertexDrag)
-                    // While a vertex of this very polygon is being dragged the picture of an image fill is left out (see withImageFillBelow).
-                    val dragging = editMode?.entityId == entity.id && editMode.activeDrag != null
-                    drawn += bodies.get(entity.id, Pair(shape, dragging)) {
-                        // An image fill is a picture laid under the polygon, which then keeps its outline and stays pickable. If the
-                        // picture can't be produced the polygon gets a grey placeholder fill instead, so it isn't invisible.
+                    drawn += bodies.get(entity.id, shape) {
                         val fill = entity.style as? ShapeStyle.ImageFill
-                        val fillSurface = if (fill != null && !dragging) imageFillSurface(entity, fill) else null
-                        val styled = if (fill != null && !dragging && fillSurface == null) shape.copy(style = IMAGE_FILL_PLACEHOLDER) else shape
-                        listOfNotNull(fillSurface, styled.toWwkPolygon().tagged(entity.id))
-                    }
+                        val picture = fill?.let { pictureFill(shape, it) }
+                        // What can't be laid on the polygon itself goes under it as a picture cut to its shape; if that can't be made either
+                        // the polygon gets a grey placeholder fill, so it isn't invisible.
+                        val surfaces = if (fill != null && picture == null) imageFillSurface(shape, fill) else emptyList()
+                        val styled = if (fill != null && picture == null && surfaces.isEmpty()) shape.copy(style = IMAGE_FILL_PLACEHOLDER) else shape
+                        surfaces.map { it.tagged(entity.id) } + styled.toWwkPolygon(picture).tagged(entity.id)
+                    }.onTop(editMode?.entityId == entity.id)
                     highlightOf(entity.id, shape, { shape.toWwkHighlight(it) }) { r, a -> (r as Polygon).attributes.outlineColor.alpha = a }
                         ?.let { drawn += it.renderable }
                 }
                 is DrawnPolyline -> {
-                    val renderVertices = livePreviewVertices(entity.id, 0, drawnVertices(entity.id, 0, entity.vertices, false, editMode), editMode, newVertexDrag)
+                    val renderVertices = livePreviewVertices(entity.id, 0, entity.vertices, drawnVertices(entity.id, 0, entity.vertices, false, editMode), editMode, newVertexDrag)
                     val shape = if (renderVertices === entity.vertices) entity else entity.copy(vertices = renderVertices)
                     highlightOf(entity.id, shape, { shape.toWwkHighlight(it) }) { r, a -> (r as Path).attributes.outlineColor.alpha = a }
                         ?.let { drawn += it.renderable }
-                    drawn += bodies.get(entity.id, shape) { listOf(shape.toWwkPolyline().tagged(entity.id)) }
+                    // A highlighted line comes up with its halo, which belongs under it.
+                    drawn += bodies.get(entity.id, Pair(shape, scale)) {
+                        val line = shape.toWwkPolyline().tagged(entity.id)
+                        // One on the ground is scaled as it is drawn (see ScreenWidthLines).
+                        if (!line.isFollowTerrain) line.attributes.outlineWidth *= scale
+                        listOf(line)
+                    }
+                        .onTop(highlightStyle.colorFor(mode.styleStateFor(entity.id)) != null)
                 }
                 is DrawnMarker -> {
-                    highlightOf(entity.id, entity, { entity.toWwkHighlight(it) }) { r, a -> (r as Placemark).attributes.imageColor.alpha = a }
+                    // A marker's size is in the units of [pixelScale]; WWK takes pixels.
+                    val marker = if (scale == 1f) entity else entity.copy(size = entity.size * scale)
+                    highlightOf(entity.id, marker, { marker.toWwkHighlight(it) }) { r, a -> (r as Placemark).attributes.imageColor.alpha = a }
                         ?.let { drawn += it.renderable }
                     // While the marker is being edited its own icon is not pickable: the move target (below) is what is grabbed,
                     // and two pickable placemarks on one spot could let the wrong one win.
                     val beingEdited = editMode?.entityId == entity.id
-                    drawn += bodies.get(entity.id, Pair(entity, beingEdited)) {
-                        listOf(entity.toWwkPlacemark().tagged(entity.id).apply { if (beingEdited) isPickEnabled = false })
+                    drawn += bodies.get(entity.id, Pair(marker, beingEdited)) {
+                        listOf(marker.toWwkPlacemark().tagged(entity.id).apply { if (beingEdited) isPickEnabled = false })
                     }
                 }
             }
         }
 
-        (mode as? DrawMode.Draw)?.let { draft -> drawn += draftPreviewRenderables(draft, handleStyle, highlightStyle) }
+        (mode as? DrawMode.Draw)?.let { draft -> drawn += draftPreviewRenderables(draft, handleStyle, highlightStyle) { plus, start, end -> hasRoomForPlus(plus, start, end, handleStyle) } }
 
         if (editMode != null) {
             val editedEntity = entities.firstOrNull { it.id == editMode.entityId }
             if (editedEntity is DrawnMarker) {
-                drawn += markerMoveTarget(editedEntity.position, editedEntity.size, handleStyle) {
+                drawn += markerMoveTarget(editedEntity.position, editedEntity.size * scale, handleStyle) {
                     putUserProperty(ENTITY_ID_KEY, editMode.entityId)
                     putUserProperty(MARKER_MOVE_KEY, true)
                 }
@@ -258,7 +308,7 @@ public class DrawLayer(
             editedRings.forEachIndexed { ringIndex, vertices ->
                 // Which vertices have a handle: all of them, or — for a shape with many points seen from far away — only
                 // those that matter at the current handle level, so the user edits a coarse outline with a few handles.
-                val anchors = handleAnchors(Pair(editMode.entityId, ringIndex), vertices, isClosed, handleStyle.detail)
+                val anchors = handleAnchors(Pair(editMode.entityId, ringIndex), vertices, isClosed, handleStyle.detail, editMode.activeDrag != null)
                 val n = vertices.size
                 anchors.forEachIndexed { k, index ->
                     val vertex = vertices[index]
@@ -291,6 +341,7 @@ public class DrawLayer(
                         // neighbours following in proportion (see SpanMover).
                         val middle = middleVertexIndex(vertices, from, to, n)
                         val vertex = vertices[middle]
+                        if (!hasRoomForPlus(vertex.position, vertices[from].position, vertices[to].position, handleStyle)) continue
                         val prevId = vertices[from].id
                         val nextId = vertices[to].id
                         drawn += midpointHandles.get(Triple(editMode.entityId, ringIndex, k), Triple(vertex.position, handleStyle, Triple(vertex.id, prevId, nextId))) {
@@ -307,6 +358,7 @@ public class DrawLayer(
                         if (from == skipEdgeIndex) continue
                         val start = vertices[from].position
                         val end = vertices[to].position
+                        if (!hasRoomForPlus(edgeMidpoint(start, end), start, end, handleStyle)) continue
                         drawn += midpointHandles.get(Triple(editMode.entityId, ringIndex, k), Triple(Pair(start, end), handleStyle, from)) {
                             midpointHandleRenderables(edgeMidpoint(start, end), handleStyle) {
                                 putUserProperty(ENTITY_ID_KEY, editMode.entityId)
@@ -322,9 +374,11 @@ public class DrawLayer(
         // Only touch the layer when its content really differs (the common case while something else changes, e.g. a pulse is not a change).
         val unchanged = drawn.size == applied.size && drawn.indices.all { drawn[it] === applied[it] }
         if (!unchanged) {
+            onRenderablesChanged?.invoke(entities, drawn)
             clearRenderables()
             addAllRenderables(drawn)
             applied = drawn
+            handleTargets = drawn.filter { it is Placemark && it.isPickEnabled && it.hasUserProperty(TAP_RADIUS_KEY) }
         }
     }
 
@@ -341,14 +395,22 @@ public class DrawLayer(
         is DrawnMarker -> 2
     }
 
+    /** Whether a "+" at [plus] is far enough on the screen from the handles at [start] and [end]: seen from far away it would only cover them. */
+    private fun hasRoomForPlus(plus: GeoPosition, start: GeoPosition, end: GeoPosition, style: HandleStyle): Boolean {
+        val room = handlePixelMeters * style.touchSizeFor(style.midpointDiameter) * PLUS_ROOM
+        return roughMeters(plus, start) >= room && roughMeters(plus, end) >= room
+    }
+
     /**
      * The indices of the vertices that get an edit handle, in order: every vertex of a shape with few points, otherwise those
      * that matter at the current [handleLevel] (see [PathSimplifier]). The same list is returned while the vertices and
      * the level are the same.
      */
-    private fun handleAnchors(key: Pair<EntityId, Int>, vertices: List<Vertex>, isClosed: Boolean, detail: HandleDetail): List<Int> {
+    private fun handleAnchors(key: Pair<EntityId, Int>, vertices: List<Vertex>, isClosed: Boolean, detail: HandleDetail, dragging: Boolean): List<Int> {
         if (detail == HandleDetail.All || handleLevel == LodLevel.NONE || vertices.size <= HANDLE_MIN_VERTICES) return vertices.indices.toList()
         return handleAnchorIndices.get(key, Pair(vertices, handleLevel)) {
+            // The handles stay where they are during a drag: finding them again costs a pass over every vertex per frame.
+            if (dragging) handleAnchorIndices.last(key)?.takeIf { it.last() < vertices.size }?.let { return@get it }
             val tolerance = LodLevel.toleranceMeters(handleLevel)
             val positions = vertices.map { it.position }
             if (isClosed) PathSimplifier.simplifyRing(positions, tolerance) else PathSimplifier.simplifyPath(positions, tolerance)
@@ -394,40 +456,51 @@ public class DrawLayer(
             alive += entity.id
             val known = shapeBounds[entity.id]
             if (known == null || known.token !== token) shapeBounds[entity.id] = ShapeBox(token, vertexCount, GeoBounds.ofRings(rings))
-            shapeLevels.getOrPut(entity.id) { lodLevel } // a new shape is built at the level everything else is at, not whole
+            if (entity.id !in shapeLevels) shapeLevels[entity.id] = lodLevel // a new shape is built at the level everything else is at, not whole
         }
         shapeBounds.keys.retainAll(alive)
         shapeLevels.keys.retainAll(alive)
     }
 
     /**
-     * [entity] as it is drawn now: each of its rings simplified for the current level (all of them whole while it is edited, see
-     * [drawnVertices]), with the live point of a "+" drag spliced into the ring it belongs to. The entity itself while nothing differs.
+     * [entity] as it is drawn now: each of its rings simplified for the current level (see [drawnVertices]), with the live point of a "+" drag spliced into the ring it belongs to. The entity itself while nothing differs.
      */
     private fun drawnPolygon(entity: DrawnPolygon, editMode: DrawMode.Edit?, drag: DrawMode.Edit.ActiveDrag.NewVertex?): DrawnPolygon {
         val rings = entity.rings
         val drawn = rings.mapIndexed { index, ring ->
-            livePreviewVertices(entity.id, index, drawnVertices(entity.id, index, ring, true, editMode), editMode, drag)
+            livePreviewVertices(entity.id, index, ring, drawnVertices(entity.id, index, ring, true, editMode), editMode, drag)
         }
         if (drawn.indices.all { drawn[it] === rings[it] }) return entity
         return entity.copy(vertices = drawn.first(), extraRings = drawn.drop(1))
     }
 
     /**
-     * The vertices a shape is drawn with: all of them while it is being edited (its handles sit on the real vertices, and
-     * an edit must be exact), otherwise only those that matter at the current [lodLevel] — a continent's border seen
-     * from space doesn't need its thousands of points, and every point costs memory and drawing time. The same
-     * list instance is returned while neither the shape's vertices nor its level change.
+     * The vertices a shape is drawn with: only those that matter at the current [lodLevel] — a continent's border seen from space doesn't
+     * need its thousands of points, and every point costs memory and drawing time. While one of its vertices is dragged the choice stays
+     * as it was (with that vertex in it). The same list instance is returned while neither the shape's vertices nor its level change.
      */
     private fun drawnVertices(id: EntityId, ringIndex: Int, vertices: List<Vertex>, isClosed: Boolean, editMode: DrawMode.Edit?): List<Vertex> {
         val level = shapeLevels[id] ?: LodLevel.NONE
-        if (level == LodLevel.NONE || editMode?.entityId == id || vertices.size <= LOD_MIN_VERTICES) return vertices
-        return simplifiedVertices.get(Pair(id, ringIndex), Pair(vertices, level)) {
-            val tolerance = LodLevel.toleranceMeters(level)
-            val positions = vertices.map { it.position }
-            val kept = if (isClosed) PathSimplifier.simplifyRing(positions, tolerance) else PathSimplifier.simplifyPath(positions, tolerance)
-            if (kept.size == vertices.size) vertices else kept.map { vertices[it] }
-        }
+        if (level == LodLevel.NONE || vertices.size <= LOD_MIN_VERTICES) return vertices
+        // What matters is told by the place on the ground alone: a line arching up into the air would be drawn as a string through the globe.
+        if (vertices.any { it.position.altitude > 0.0 }) return vertices
+        val key = Pair(id, ringIndex)
+        val dragged = (editMode?.takeIf { it.entityId == id }?.activeDrag as? DrawMode.Edit.ActiveDrag.ExistingVertex)?.vertexId
+        val levels = simplifiedLevels.get(key, vertices) { HashMap() }
+        return simplifiedVertices.get(key, Triple(vertices, level, dragged)) {
+            val last = if (dragged == null) null else simplifiedVertices.last(key)?.takeIf { it.of == vertices.size }
+            fun of(kept: List<Int>) = Simplified(vertices.size, kept, if (kept.size == vertices.size) vertices else kept.map { vertices[it] })
+            if (last != null) {
+                val index = vertices.indexOfFirst { it.id == dragged }
+                of(if (index < 0 || last.indices.binarySearch(index) >= 0) last.indices else (last.indices + index).sorted())
+            } else {
+                levels.getOrPut(level) {
+                    val tolerance = LodLevel.toleranceMeters(level)
+                    val positions = vertices.map { it.position }
+                    of(if (isClosed) PathSimplifier.simplifyRing(positions, tolerance) else PathSimplifier.simplifyPath(positions, tolerance))
+                }
+            }
+        }.vertices
     }
 
     /**
@@ -441,7 +514,10 @@ public class DrawLayer(
             LodLevel.forTolerance(pixelMeters * LOD_PIXELS, lodLevel),
             LodLevel.forTolerance(pixelMeters * HANDLE_PIXELS, handleLevel),
             visibleBounds(rc),
+            pixelMeters,
         )
+        rc.offerSurfaceDrawable(ScreenWidthLines(rc, dynamic = false, pixelScale), 0.0)
+        rc.offerSurfaceDrawable(ScreenWidthLines(rc, dynamic = true, pixelScale), ACTIVE_Z_ORDER)
         super.doRender(rc)
     }
 
@@ -450,19 +526,20 @@ public class DrawLayer(
      * it builds its shapes at all, straight away at the right level of detail — building them whole and then again, simplified,
      * would cost the memory and time of both.
      */
-    internal fun onFrame(level: Int, handleLevel: Int, view: GeoBounds?) {
+    internal fun onFrame(level: Int, handleLevel: Int, view: GeoBounds?, pixelMeters: Double = handlePixelMeters) {
         if (!ready) {
             ready = true
             lodLevel = level
             this.handleLevel = handleLevel
+            handlePixelMeters = pixelMeters
             latest?.let {
-                update(it.entities, it.engineState, it.handles, it.highlights)
+                update(it.entities, it.engineState, it.handles, it.highlights, it.scale)
                 onContentChanged()
             }
             return
         }
         applyLod(level, view)
-        applyHandleLevel(handleLevel)
+        applyHandleLevel(handleLevel, pixelMeters)
         if (lodPending) onContentChanged() // more shapes to bring to the new level: ask for another frame
     }
 
@@ -484,17 +561,20 @@ public class DrawLayer(
      * Makes [level] the one the edit handles are laid out for. The handles are only built again if a shape is being edited
      * and not in the middle of a drag (they would move under the finger): then the level is simply kept until the drag ends.
      */
-    internal fun applyHandleLevel(level: Int) {
-        if (level == handleLevel) return
-        val mode = latest?.engineState?.mode as? DrawMode.Edit
-        if (mode?.activeDrag != null) return
+    internal fun applyHandleLevel(level: Int, pixelMeters: Double = handlePixelMeters) {
+        // A small zoom leaves the "+" handles as they are, so they don't flicker at the edge.
+        val zoomed = pixelMeters > handlePixelMeters * PLUS_ZOOM_STEP || pixelMeters < handlePixelMeters / PLUS_ZOOM_STEP
+        if (level == handleLevel && !zoomed) return
+        val mode = latest?.engineState?.mode
+        if ((mode as? DrawMode.Edit)?.activeDrag != null || (mode as? DrawMode.Draw)?.activeDrag != null) return
         handleLevel = level
-        if (mode != null) latest?.let { update(it.entities, it.engineState, it.handles, it.highlights) }
+        if (zoomed) handlePixelMeters = pixelMeters
+        if (mode is DrawMode.Edit || mode is DrawMode.Draw) latest?.let { update(it.entities, it.engineState, it.handles, it.highlights, it.scale) }
     }
 
     internal fun applyLod(level: Int, view: GeoBounds? = null) {
         lodLevel = level
-        var budget = LOD_VERTEX_BUDGET
+        var budget = lodBudget
         var changed = false
         lodPending = false
         for ((id, entry) in shapeBounds) {
@@ -505,7 +585,12 @@ public class DrawLayer(
             shapeLevels[id] = level
             changed = true
         }
-        if (changed) latest?.let { update(it.entities, it.engineState, it.handles, it.highlights) }
+        if (!changed) return
+        val started = TimeSource.Monotonic.markNow()
+        latest?.let { update(it.entities, it.engineState, it.handles, it.highlights, it.scale) }
+        val millis = started.elapsedNow().inWholeMilliseconds
+        if (millis > LOD_SLOW_MS) lodBudget = maxOf(lodBudget / 2, LOD_MIN_BUDGET)
+        else if (millis < LOD_SLOW_MS / 2) lodBudget = minOf(lodBudget + LOD_MIN_BUDGET, LOD_VERTEX_BUDGET)
     }
 
     /**
@@ -517,25 +602,44 @@ public class DrawLayer(
     override fun onTick(deltaMs: Long) {
         if (highlightAlphaSetters.isEmpty()) return
         pulse.onTick(deltaMs)
+        sincePulseStep += deltaMs
+        if (sincePulseStep < PULSE_STEP_MS) return
+        sincePulseStep = 0
         highlightAlphaSetters.forEach { it(pulse.value) }
         onContentChanged()
     }
 
     /**
-     * [vertices] (ring [ringIndex] of the shape) with [drag]'s live position spliced in at its edge — but only when [drag]
+     * [vertices] (what is drawn of [all], ring [ringIndex] of the shape) with [drag]'s live position spliced in at its edge — but only when [drag]
      * belongs to [entityId] and to that ring (an in-progress midpoint drag on a *different* entity or ring must not
      * leak a phantom point into this one). Returns [vertices] unchanged otherwise.
      */
     private fun livePreviewVertices(
         entityId: EntityId,
         ringIndex: Int,
+        all: List<Vertex>,
         vertices: List<Vertex>,
         editMode: DrawMode.Edit?,
         drag: DrawMode.Edit.ActiveDrag.NewVertex?,
     ): List<Vertex> {
         if (drag == null || editMode == null || editMode.entityId != entityId || drag.ringIndex != ringIndex) return vertices
         val phantom = Vertex(PHANTOM_VERTEX_ID, drag.position)
-        return vertices.toMutableList().apply { add(drag.edgeIndex + 1, phantom) }
+        // [vertices] may leave some of the ring's vertices out: the point goes after the last one that is drawn up to its edge.
+        val order = HashMap<VertexId, Int>(all.size)
+        all.forEachIndexed { index, vertex -> order[vertex.id] = index }
+        val before = if (vertices === all) drag.edgeIndex else vertices.indexOfLast { (order[it.id] ?: 0) <= drag.edgeIndex }
+        return vertices.toMutableList().apply { add(before + 1, phantom) }
+    }
+
+    /**
+     * When [active], draws these above everything else and apart from WWK's cached textures of the map. What changes all the time (the pulse, the shape being
+     * edited) would otherwise have every terrain tile it touches drawn into a new texture on each frame, with all the other shapes there.
+     */
+    private fun List<Renderable>.onTop(active: Boolean): List<Renderable> = onEach {
+        if (it is AbstractShape) {
+            it.isDynamic = active
+            it.zOrder = if (active) ACTIVE_Z_ORDER else 0.0
+        }
     }
 
     private fun <T : Renderable> T.tagged(entityId: EntityId): T = apply { putUserProperty(ENTITY_ID_KEY, entityId) }
@@ -578,7 +682,7 @@ public class DrawLayer(
         /** Placeholder id for the rendering-only phantom vertex spliced in during a live [DrawMode.Edit.ActiveDrag.NewVertex] preview — never persisted, discarded on the next rebuild. */
         private val PHANTOM_VERTEX_ID = VertexId("__phantom__")
 
-        /** Drawn in place of an image fill whose picture can't be produced (see `withImageFillBelow`). */
+        /** Drawn in place of an image fill whose picture can't be produced (see `imageFillSurface`). */
         private val IMAGE_FILL_PLACEHOLDER = ShapeStyle.SolidColor(ColorRgba(128, 128, 128, 128))
 
         /** Shapes are drawn simplified to about this many screen pixels of detail. */
@@ -590,6 +694,12 @@ public class DrawLayer(
         /** Edit handles are laid out about this many screen pixels apart (as the tolerance of simplifying the outline). */
         private const val HANDLE_PIXELS = 14.0
 
+        /** How far a "+" handle has to be from the handles next to it, in widths of its touch area: at 1 they don't overlap. */
+        private const val PLUS_ROOM = 1.0
+
+        /** How much the camera zooms before it is looked at again which "+" handles have room. */
+        private const val PLUS_ZOOM_STEP = 1.2
+
         /** A shape with this few vertices (or fewer) gets a handle on every one. */
         private const val HANDLE_MIN_VERTICES = 12
 
@@ -600,11 +710,18 @@ public class DrawLayer(
          * a shape is at the old level for a few frames at most.
          */
         private const val LOD_VERTEX_BUDGET = 4_000
+        private const val LOD_MIN_BUDGET = 500
+        private const val LOD_SLOW_MS = 4L
 
         /** The camera's view is grown by this fraction on each side when deciding what is visible. */
         private const val VIEW_MARGIN = 0.25
 
+        private const val ACTIVE_Z_ORDER = 1.0
+
         private const val PULSE_DURATION_MS = 700L
+
+        /** The pulse is drawn this often at most: it is slow enough to look smooth, and each step is a redraw of the map. */
+        private const val PULSE_STEP_MS = 33L
         private const val PULSE_MIN_ALPHA = 0.2f
 
     }
@@ -612,6 +729,9 @@ public class DrawLayer(
 
 /** What the level of detail needs to know about a shape: [token] changes when its vertices do, and the [bounds] of all its rings. */
 private class ShapeBox(val token: Any, val vertexCount: Int, val bounds: GeoBounds)
+
+/** The [indices] (of [of] vertices) a ring is drawn with, and those [vertices]. */
+private class Simplified(val of: Int, val indices: List<Int>, val vertices: List<Vertex>)
 
 /** A selection highlight, and how to set its alpha (see [DrawLayer.onTick]). */
 private class Highlight(val renderable: Renderable, val setAlpha: (Float) -> Unit)
@@ -630,6 +750,9 @@ private class Reuse<I, S, V> {
         current = HashMap()
     }
 
+    /** What was built for [id] in the last round. */
+    fun last(id: I): V? = previous[id]?.second
+
     fun get(id: I, source: S, build: () -> V): V {
         val kept = previous[id]
         val value = if (kept != null && kept.first == source) kept.second else build()
@@ -643,4 +766,5 @@ private data class Inputs(
     val engineState: DrawEngineState,
     val handles: HandleStyle,
     val highlights: HighlightStyle,
+    val scale: Float,
 )

@@ -1,5 +1,6 @@
 package com.tcsappdev.worldwinddraw.core.state
 
+import com.tcsappdev.worldwinddraw.core.history.Command
 import com.tcsappdev.worldwinddraw.core.history.CompositeCommand
 import com.tcsappdev.worldwinddraw.core.history.HistoryManager
 import com.tcsappdev.worldwinddraw.core.overlay.OverlayEngine
@@ -61,7 +62,7 @@ public class DrawStateMachine(
                 // undoable: undo just brings the shape back, so there is nothing to protect the
                 // user from, and an accidental delete needs a way out. A cut that takes all of the
                 // shape is a delete too (and the only cut that leaves the session).
-                result.commands.forEach { historyManager.execute(it) }
+                result.commands.forEach { record(it) }
             } else {
                 result.commands.forEach { it.execute() }
             }
@@ -70,10 +71,10 @@ public class DrawStateMachine(
 
         val modeChange = result.modeChange
         if (modeChange == null) {
-            result.commands.forEach { historyManager.execute(it) }
+            result.commands.forEach { record(it) }
         } else {
             val modeCommand = SetModeCommand(::applyMode, modeChange.before, modeChange.after)
-            historyManager.execute(
+            record(
                 if (result.commands.isEmpty()) modeCommand else CompositeCommand(result.commands + modeCommand)
             )
         }
@@ -88,6 +89,32 @@ public class DrawStateMachine(
         is DrawMode.Draw -> DRAWING_SESSION
         is DrawMode.Edit -> mode.entityId
         else -> null
+    }
+
+    /**
+     * Runs [command] as an undo step. Taking a step back (or doing it again) can remove the very shape that is selected, so each step ends by
+     * letting go of a shape that is gone.
+     */
+    private fun record(command: Command) = historyManager.execute(object : Command {
+        override fun execute() {
+            command.execute()
+            dropMissing()
+        }
+
+        override fun undo() {
+            command.undo()
+            dropMissing()
+        }
+    })
+
+    private fun dropMissing() {
+        val id = when (val mode = _state.value.mode) {
+            is DrawMode.Select -> mode.entityId
+            is DrawMode.Edit -> mode.entityId
+            is DrawMode.Combine -> mode.entityId
+            else -> return
+        }
+        if (entityRepository.entities.value.none { it.id == id }) applyMode(DrawMode.Idle)
     }
 
     /** Sets the live mode directly. Only [SetModeCommand] calls this, so that undo/redo can restore a draft. */

@@ -1,5 +1,6 @@
 package com.tcsappdev.worldwinddraw.core.state
 
+import com.tcsappdev.worldwinddraw.core.geometry.DrawableEntity
 import com.tcsappdev.worldwinddraw.core.geometry.EntityId
 import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
 import com.tcsappdev.worldwinddraw.core.geometry.MarkerLabel
@@ -146,6 +147,13 @@ public sealed interface DrawEvent {
     public object SendToBack : DrawEvent
 
     /**
+     * Puts [shapes] on the map (pasted, imported, worked out by the host...), taking the shapes [replacing] away, as one undo step. Works in
+     * any mode and leaves the mode as it is. Their ids must be new: a shape that already has one of them is replaced. Nothing happens if
+     * both are empty.
+     */
+    public data class AddShapes(val shapes: List<DrawableEntity>, val replacing: Set<EntityId> = emptySet()) : DrawEvent
+
+    /**
      * An explicit request (e.g. a host UI "Delete" button) to delete the shape that is currently
      * selected or being edited. A no-op in any other mode — there is no "current shape" then, and
      * deleting is deliberately not by-id so a host can't delete something the user isn't looking
@@ -160,6 +168,18 @@ public sealed interface DrawEvent {
      * polygon ring needs 3, a polyline 2): the shape stays as it is and the vertex stays selected.
      */
     public object DeleteSelectedVertex : DrawEvent
+
+    /**
+     * Removes the point at [index] from the shape being drawn ([DrawMode.Draw.pendingVertices]) as one undo step. Ignored outside
+     * [DrawMode.Draw] or when there is no such point. Removing the last point leaves an empty draft, still drawing.
+     */
+    public data class DeleteDraftPoint(val index: Int) : DrawEvent
+
+    /**
+     * Moves the point at [index] of the shape being drawn to [position] as one undo step: the same as dragging its handle there.
+     * Ignored outside [DrawMode.Draw] or when there is no such point.
+     */
+    public data class MoveDraftPoint(val index: Int, val position: GeoPosition) : DrawEvent
 
     /**
      * Removes the whole ring of a polygon that holds the vertex selected while editing — a part, or a hole — as one undo step.

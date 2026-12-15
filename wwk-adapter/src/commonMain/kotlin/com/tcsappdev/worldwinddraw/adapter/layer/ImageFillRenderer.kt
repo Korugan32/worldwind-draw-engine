@@ -6,49 +6,43 @@ import com.tcsappdev.worldwinddraw.adapter.mapper.imageSourceFromPixels
 import com.tcsappdev.worldwinddraw.core.geometry.DrawnPolygon
 import com.tcsappdev.worldwinddraw.core.geometry.GeoPosition
 import com.tcsappdev.worldwinddraw.core.raster.ImageFillRasterizer
+import com.tcsappdev.worldwinddraw.core.raster.PictureArea
 import com.tcsappdev.worldwinddraw.core.raster.PixelImage
 import com.tcsappdev.worldwinddraw.core.style.ColorRgba
 import com.tcsappdev.worldwinddraw.core.style.ImageFit
 import com.tcsappdev.worldwinddraw.core.style.ImageRef
 import com.tcsappdev.worldwinddraw.core.style.ShapeStyle
-import earth.worldwind.PickedObject
-import earth.worldwind.draw.DrawableSurfaceTexture
-import earth.worldwind.geom.Sector
-import earth.worldwind.render.RenderContext
+import earth.worldwind.geom.AltitudeMode
+import earth.worldwind.geom.Position
 import earth.worldwind.render.Renderable
 import earth.worldwind.render.image.ImageSource
-import earth.worldwind.shape.SurfaceImage
+import earth.worldwind.shape.ShapeAttributes
 
 /**
- * The renderable that draws a polygon's [ShapeStyle.ImageFill]: the picture, placed and cut to
- * the shape by [ImageFillRasterizer], laid on the terrain over the shape's bounding box as a
- * `SurfaceImage` (a decal, so it follows the terrain and its transparent pixels show the map).
- * It is meant to go *under* the polygon, which stays on top for its outline and for picking.
+ * Draws a polygon's [ShapeStyle.ImageFill] when [pictureFill] can't: the picture is placed and cut to the shape by [ImageFillRasterizer] and laid
+ * over the shape's bounding box, under the polygon, which keeps its outline and stays pickable.
  *
- * Returns `null` when the picture can't be produced, in which case the caller draws a placeholder:
- * the image isn't in memory ([ImageRef.Url] — a URL is only downloaded later), can't be decoded,
- * the platform has no decoder yet, or the shape isn't drawable as one box (see [ImageFillRasterizer.render]).
+ * Returns an empty list when the picture can't be produced, in which case the caller draws a placeholder: the image isn't in memory
+ * ([ImageRef.Url]), can't be decoded, or the shape is wider than half the globe (see [ImageFillRasterizer.render]). A shape across the
+ * antimeridian gets two pictures, one on each side of it: a box that runs past 180 is not one WWK can draw.
  *
- * Producing the picture costs tens of milliseconds, so the result is kept (bounded) under the inputs
- * that determine it and is reused until the shape, its picture or its settings change. The fill's
- * opacity is not one of those inputs: the picture is made fully opaque and the opacity is applied
- * when it is drawn (see [FadingSurfaceImage]), so a fill that fades in or out (a crossfade between
- * two snapshots, see the `morph` module) reuses one picture instead of making a new bitmap per frame.
+ * Producing the picture costs tens of milliseconds, so the result is kept (bounded) until the shape, its picture or its settings change. The
+ * opacity is applied when it is drawn, so a fill that fades in or out reuses one picture.
  */
-internal fun imageFillSurface(polygon: DrawnPolygon, fill: ShapeStyle.ImageFill): Renderable? {
-    val bytes = fill.image as? ImageRef.Bytes ?: return null
+internal fun imageFillSurface(polygon: DrawnPolygon, fill: ShapeStyle.ImageFill): List<Renderable> {
+    val bytes = fill.image as? ImageRef.Bytes ?: return emptyList()
     val rings = polygon.rings.map { ring -> ring.map { it.position } }
     val key = FillKey(bytes.key, fill.fit, fill.scale, fill.backgroundColor, fill.repeat, fill.anchorX, fill.anchorY, fill.extendEdges, fill.edgeSoftness, rings)
 
     val cached = FillCache.results[key]
     val product = cached ?: run {
-        val source = FillCache.pixels(bytes) ?: return null
+        val source = FillCache.pixels(bytes) ?: return emptyList()
         val rasterized = ImageFillRasterizer.render(
             source, rings, fill.fit, fill.scale, 1f, MAX_IMAGE_DIMENSION, fill.backgroundColor, fill.repeat, fill.anchorX, fill.anchorY, fill.extendEdges, fill.edgeSoftness,
         )
-            ?: return null
+            ?: return emptyList()
         // The product keeps the pixels (this cache is small and bounded); WWK's texture cache, which can hold hundreds of megabytes, must not.
-        val imageSource = imageSourceFromPixels(rasterized.image, retainPixels = false) ?: return null
+        val imageSource = imageSourceFromPixels(rasterized.image, retainPixels = false) ?: return emptyList()
         FillProduct(
             imageSource,
             rasterized.image,
@@ -58,38 +52,34 @@ internal fun imageFillSurface(polygon: DrawnPolygon, fill: ShapeStyle.ImageFill)
             rasterized.maxLongitude - rasterized.minLongitude,
         ).also { FillCache.put(key, it) }
     }
-    return FadingSurfaceImage(
-        Sector.fromDegrees(product.minLatitude, product.minLongitude, product.latitudeSpan, product.longitudeSpan),
-        product.imageSource,
-        fill.opacity.coerceIn(0f, 1f),
-    ).apply { isPickEnabled = false }
-}
-
-/**
- * A `SurfaceImage` drawn at its own [opacity] (WWK only knows the opacity of a whole layer). Everything else is
- * WWK's own `SurfaceImage.doRender`, with the opacity multiplied in.
- */
-internal class FadingSurfaceImage(sector: Sector, imageSource: ImageSource, val opacity: Float) : SurfaceImage(sector, imageSource) {
-    override fun doRender(rc: RenderContext) {
-        terrainSector.copy(sector)
-        if (terrainSector.isEmpty || !terrainSector.intersect(rc.terrain.sector) || !getExtent(rc).intersectsFrustum(rc.frustum)) return
-        val texture = this.texture ?: imageSource?.let { rc.getTexture(it, imageOptions) } ?: return
-        val drawOpacity = if (rc.isPickMode) 1f else rc.currentLayer.opacity * opacity
-
-        val program = getShaderProgram(rc)
-        val pool = rc.getDrawablePool(DrawableSurfaceTexture.KEY)
-        val drawable = DrawableSurfaceTexture.obtain(pool).set(
-            program, sector, drawOpacity, texture, texture.coordTransform, rc.globe.offset, terrainSector,
-        )
-        rc.offerSurfaceDrawable(drawable, zOrder)
-
-        if (rc.isPickMode) {
-            val pickedObjectId = rc.nextPickedObjectId()
-            PickedObject.identifierToUniqueColor(pickedObjectId, drawable.color)
-            rc.offerPickedObject(PickedObject.fromRenderable(pickedObjectId, this, rc.currentLayer))
+    val area = PictureArea(product.minLatitude, product.minLongitude, product.latitudeSpan, product.longitudeSpan, coversShape = true)
+    val west = area.minLongitude
+    val east = area.minLongitude + area.longitudeSpan
+    // A box past 180 is cut there: each side shows its own share of the one picture, the far side's area moved round by a whole turn.
+    val boxes = when {
+        east > 180.0 -> listOf(west to 180.0 to area, -180.0 to east - 360.0 to area.shifted(-360.0))
+        west < -180.0 -> listOf(west + 360.0 to 180.0 to area.shifted(360.0), -180.0 to east to area)
+        else -> listOf(west to east to area)
+    }
+    return boxes.map { (sides, picture) ->
+        val corners = PictureArea(area.minLatitude, sides.first, area.latitudeSpan, sides.second - sides.first, coversShape = true).corners()
+        PicturePolygon(corners, ShapeAttributes().apply { isDrawOutline = false }, PictureFill(product.imageSource, false, picture, fill.opacity.coerceIn(0f, 1f))).apply {
+            altitudeMode = AltitudeMode.CLAMP_TO_GROUND
+            isFollowTerrain = true
+            maximumNumEdgeIntervals = 0 // the sides run along the meridians and parallels
+            isPickEnabled = false
         }
     }
 }
+
+private fun PictureArea.shifted(degrees: Double) = PictureArea(minLatitude, minLongitude + degrees, latitudeSpan, longitudeSpan, coversShape)
+
+private fun PictureArea.corners() = listOf(
+    Position.fromDegrees(minLatitude, minLongitude, 0.0),
+    Position.fromDegrees(minLatitude, minLongitude + longitudeSpan, 0.0),
+    Position.fromDegrees(minLatitude + latitudeSpan, minLongitude + longitudeSpan, 0.0),
+    Position.fromDegrees(minLatitude + latitudeSpan, minLongitude, 0.0),
+)
 
 private data class FillKey(
     val imageKey: String,

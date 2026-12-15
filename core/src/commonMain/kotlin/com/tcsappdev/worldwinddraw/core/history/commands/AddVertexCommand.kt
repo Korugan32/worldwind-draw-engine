@@ -19,7 +19,7 @@ internal class AddVertexCommand(
     private val ringIndex: Int = 0,
 ) : Command {
     override fun execute() {
-        val entity = repository.entities.value.first { it.id == entityId }
+        val entity = repository.entities.value.firstOrNull { it.id == entityId } ?: return
         val updatedEntity = when (entity) {
             is DrawnPolygon -> {
                 val newList = entity.rings[ringIndex].toMutableList().apply { add(afterEdgeIndex + 1, newVertex) }
@@ -35,7 +35,7 @@ internal class AddVertexCommand(
     }
 
     override fun undo() {
-        val entity = repository.entities.value.first { it.id == entityId }
+        val entity = repository.entities.value.firstOrNull { it.id == entityId } ?: return
         val updatedEntity = when (entity) {
             is DrawnPolygon -> entity.mapRings { ring -> ring.filter { it.id != newVertex.id } }
             is DrawnPolyline -> entity.copy(vertices = entity.vertices.filter { it.id != newVertex.id })

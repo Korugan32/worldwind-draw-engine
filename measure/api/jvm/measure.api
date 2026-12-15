@@ -46,6 +46,7 @@ public final class com/tcsappdev/worldwinddraw/measure/Piece {
 public final class com/tcsappdev/worldwinddraw/measure/Setback {
 	public static final field INSTANCE Lcom/tcsappdev/worldwinddraw/measure/Setback;
 	public final fun buildable (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;DLcom/tcsappdev/worldwinddraw/core/overlay/InsetEngine;Lkotlin/jvm/functions/Function0;)Lcom/tcsappdev/worldwinddraw/measure/Buildable;
+	public final fun buildable (Lcom/tcsappdev/worldwinddraw/core/geometry/DrawnPolygon;Lkotlin/jvm/functions/Function2;Lcom/tcsappdev/worldwinddraw/core/overlay/InsetEngine;Lkotlin/jvm/functions/Function0;)Lcom/tcsappdev/worldwinddraw/measure/Buildable;
 }
 
 public final class com/tcsappdev/worldwinddraw/measure/ShareSplit {

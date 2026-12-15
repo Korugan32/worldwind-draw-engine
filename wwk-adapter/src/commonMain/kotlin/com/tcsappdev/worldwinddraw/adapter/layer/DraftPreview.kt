@@ -40,7 +40,12 @@ import earth.worldwind.render.Renderable
  * [DrawLayer.DRAFT_POINT_INDEX_KEY]/[DrawLayer.DRAFT_EDGE_INDEX_KEY]. So a tap anywhere else still
  * reaches the terrain and adds a point, and a draft is not something you can select.
  */
-internal fun draftPreviewRenderables(mode: DrawMode.Draw, handleStyle: HandleStyle, highlightStyle: HighlightStyle): List<Renderable> {
+internal fun draftPreviewRenderables(
+    mode: DrawMode.Draw,
+    handleStyle: HandleStyle,
+    highlightStyle: HighlightStyle,
+    hasRoomForPlus: (plus: GeoPosition, start: GeoPosition, end: GeoPosition) -> Boolean = { _, _, _ -> true },
+): List<Renderable> {
     val insertion = mode.activeDrag as? DrawMode.Draw.ActiveDrag.InsertingPoint
     val shapePoints = mode.pendingVertices.toMutableList().apply {
         if (insertion != null) add(insertion.edgeIndex + 1, insertion.position)
@@ -67,7 +72,10 @@ internal fun draftPreviewRenderables(mode: DrawMode.Draw, handleStyle: HandleSty
     val skippedEdge = insertion?.edgeIndex
     val edgeHandles = edgeMidpoints(mode.pendingVertices, mode.isClosed)
         .take(mode.edgeCount) // a marker has no edges, even with several points
-        .filter { (edgeIndex, _) -> edgeIndex != skippedEdge }
+        .filter { (edgeIndex, midpoint) ->
+            val points = mode.pendingVertices
+            edgeIndex != skippedEdge && hasRoomForPlus(midpoint, points[edgeIndex], points[(edgeIndex + 1) % points.size])
+        }
         .flatMap { (edgeIndex, midpoint) ->
             midpointHandleRenderables(midpoint, handleStyle) { putUserProperty(DrawLayer.DRAFT_EDGE_INDEX_KEY, edgeIndex) }
         }

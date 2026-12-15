@@ -21,7 +21,7 @@ internal class MoveVertexCommand(
     override fun undo() = moveVertexTo(oldPosition)
 
     private fun moveVertexTo(position: GeoPosition) {
-        val entity = repository.entities.value.first { it.id == entityId }
+        val entity = repository.entities.value.firstOrNull { it.id == entityId } ?: return
         val updatedEntity = when (entity) {
             is DrawnPolygon -> entity.mapRings { replaceVertexPosition(it, position) }
             is DrawnPolyline -> entity.copy(vertices = replaceVertexPosition(entity.vertices, position))
